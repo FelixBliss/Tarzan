@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 
 const root = document.querySelector<HTMLDivElement>('#game')!;
@@ -6,6 +7,13 @@ const statusEl = document.querySelector<HTMLDivElement>('#status')!;
 const hintEl = document.querySelector<HTMLDivElement>('#hint')!;
 
 const scene = new THREE.Scene();
+const gltfLoader = new GLTFLoader();
+
+// CC0 lightweight models. Kept remote until binary files can be transferred into the repository.
+const REMOTE_ASSETS = {
+  rainforest: 'https://grab3d.com/dl/rainforest/rainforest-light.glb',
+  jungleTree: 'https://grab3d.com/dl/jungle-tree/jungle-tree-light.glb'
+};
 scene.background = new THREE.Color(0x8ab7a0);
 scene.fog = new THREE.FogExp2(0x8ab7a0, 0.012);
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 260);
@@ -87,6 +95,30 @@ const hair = new THREE.Mesh(new THREE.SphereGeometry(.34, 10, 8), material(0x241
 hair.scale.set(1, .65, 1); hair.position.set(0, 2.13, -.06); player.add(hair);
 scene.add(player);
 player.position.set(0, 0, 5);
+
+
+function loadRemoteModel(url: string, position: THREE.Vector3, scale: number, label: string) {
+  gltfLoader.load(
+    url,
+    gltf => {
+      const model = gltf.scene;
+      model.position.copy(position);
+      model.scale.setScalar(scale);
+      model.traverse(object => {
+        if (object instanceof THREE.Mesh) {
+          object.castShadow = true;
+          object.receiveShadow = true;
+        }
+      });
+      scene.add(model);
+      setStatus(label + ' asset loaded');
+    },
+    undefined,
+    () => setStatus(label + ' asset unavailable — using procedural fallback')
+  );
+}
+loadRemoteModel(REMOTE_ASSETS.rainforest, new THREE.Vector3(-4.2, 0, -7), 1.25, 'Rainforest');
+loadRemoteModel(REMOTE_ASSETS.jungleTree, new THREE.Vector3(10, 0, -2), 0.9, 'Jungle tree');
 
 const keys = new Set<string>();
 const move = { forward: false, back: false, left: false, right: false };
