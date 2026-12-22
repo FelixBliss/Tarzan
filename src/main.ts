@@ -163,7 +163,6 @@ const velocity = new THREE.Vector3();
 let swinging = false;
 let ropeLength = 0;
 const anchor = new THREE.Vector3();
-let swingSpeed = 0;
 let activeVine = -1;
 let yaw = 0;
 let pitch = .15;
@@ -297,7 +296,7 @@ function update(dt: number) {
     physicsWorld.timestep = dt; physicsWorld.step();
     const p = playerBody.translation(); player.position.set(p.x, p.y - PLAYER_BODY_OFFSET, p.z);
     const v = playerBody.linvel(); velocity.set(v.x, v.y, v.z);
-    if (swinging && activeVine >= 0) { swingSpeed = Math.hypot(v.x, v.y, v.z); vines[activeVine].geometry.setFromPoints([anchor.clone(), player.position.clone().add(new THREE.Vector3(0, 1.3, 0))]); }
+    if (swinging && activeVine >= 0) { vines[activeVine].geometry.setFromPoints([anchor.clone(), player.position.clone().add(new THREE.Vector3(0, 1.3, 0))]); }
   } else {
     velocity.x = input.x * 7.2; velocity.z = input.z * 7.2; velocity.y -= 18 * dt;
     player.position.addScaledVector(velocity, dt);
