@@ -36,3 +36,12 @@ Source pages: https://grab3d.com/models/nature/rainforest/ and https://grab3d.co
 License terms: https://grab3d.com/license/
 
 **Important:** Remote loading requires internet access and successful cross-origin requests from the asset host. These files are not yet bundled in the Android package. Before an offline-capable Android release, download the GLBs and store them under `public/assets/`, then change the loader URLs to local paths. Keep procedural geometry as a fallback.
+
+
+## Verified CC0 assets selected for integration
+
+- [Rainforest Diorama — Grab3D](https://grab3d.com/models/nature/rainforest/): lightweight GLB, 944 KB, 20,778 triangles, 1K textures, CC0 1.0. Download source: https://grab3d.com/dl/rainforest/rainforest-light.glb. TinyFish completed the browser download, but repository upload has not yet been confirmed.
+- [Jungle Tree — Grab3D](https://grab3d.com/models/nature/jungle-tree/): lightweight GLB, 589 KB, 10,713 triangles, 1K textures, CC0 1.0. Download source: https://grab3d.com/dl/jungle-tree/jungle-tree-light.glb.
+- [Low Poly Hero Character — Vuena](https://github.com/Vuena/free-low-poly-characters-cc0): `GLB/blocky_01_hero.glb`, 370,184 bytes, rigged with 10 clips including idle, walk, run, jump, fall, punch and death. CC0 1.0; commercial use allowed, no attribution required. Runtime source: https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_01_hero.glb.
+
+The hero is a lightweight temporary character base. Final jungle-protagonist styling and traversal/combat animation coverage will be developed or sourced separately. Grab3D license terms: https://grab3d.com/license/.
