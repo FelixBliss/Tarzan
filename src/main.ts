@@ -391,7 +391,7 @@ document.querySelector('#results-continue')?.addEventListener('click', () => {
   if (nextScreen === 'missions-screen') renderMissions();
   else if (nextScreen === 'world-screen') {
     selectedChapter = Math.min(selectedChapter + 1, chapters.length - 1);
-    document.querySelector('#region-kicker')!.textContent = 'CHAPTER ' + String(selectedChapter).padStart(2,'0');
+    document.querySelector('#region-kicker')!.textContent = 'CHAPTER ' + String(selectedChapter + 1).padStart(2,'0');
     document.querySelector('#region-title')!.textContent = chapters[selectedChapter].title;
     document.querySelectorAll('.region-node').forEach((node, index) => node.classList.toggle('selected', index === selectedChapter));
   }
