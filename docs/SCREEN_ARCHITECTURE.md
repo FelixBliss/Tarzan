@@ -35,3 +35,11 @@ The game is a multi-screen adventure. Do not compress the game into one page, on
 - Home composition: hero character on one side, large Play/Continue control on the other; background has depth and environmental motion.
 - UI must remain readable on landscape Android screens and scale to narrow aspect ratios.
 - Use original iconography and art. Do not imitate protected Tarzan/Disney branding or character likenesses.
+
+
+## On-screen command language
+- Home: PLAY, WORLD MAP, CHARACTER, SETTINGS.
+- Gameplay: MOVE, JUMP, GRAB, POWER, PAUSE.
+- Pause: RESUME, RESTART, STOP.
+- Mission flow: WORLD MAP → CHAPTER → MISSION → PLAY → RESULTS.
+- Keep prompts short and action-led. Show only the current objective and the controls needed at that moment. No debug labels, developer commentary, test-game wording, test menus or long tutorial paragraphs in the player-facing interface.
