@@ -258,7 +258,8 @@ function update(dt: number) {
     velocity.z *= Math.pow(.08, dt);
     velocity.y -= 18 * dt;
     player.position.addScaledVector(velocity, dt);
-    if (player.position.y < 0) { player.position.y = 0; velocity.y = 0; }
+    const floorHeight = missionActive && currentScreenId === 'gameplay-screen' ? 0.22 : 0;
+    if (player.position.y < floorHeight) { player.position.y = floorHeight; velocity.y = 0; }
     if (input.lengthSq() > .05) player.rotation.y = Math.atan2(input.x, input.z);
   }
   if (missionActive && currentScreenId === 'gameplay-screen') {
