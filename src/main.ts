@@ -114,7 +114,7 @@ gltfLoader.load('https://raw.githubusercontent.com/Vuena/free-low-poly-character
 
 
 
-function loadRemoteModel(url: string, position: THREE.Vector3, scale: number, label: string) {
+function loadRemoteModel(url: string, position: THREE.Vector3, scale: number, label: string, fallbackUrl?: string) {
   gltfLoader.load(
     url,
     gltf => {
@@ -131,11 +131,11 @@ function loadRemoteModel(url: string, position: THREE.Vector3, scale: number, la
       setStatus(label + ' asset loaded');
     },
     undefined,
-    () => setStatus(label + ' asset unavailable — using procedural fallback')
+    () => { if (fallbackUrl && url !== fallbackUrl) loadRemoteModel(fallbackUrl, position, scale, label); }
   );
 }
-loadRemoteModel('/assets/rainforest-light.glb', new THREE.Vector3(-4.2, 0, -7), 1.25, 'Rainforest');
-loadRemoteModel('/assets/jungle-tree-light.glb', new THREE.Vector3(10, 0, -2), 0.9, 'Jungle tree');
+loadRemoteModel('/assets/rainforest-light.glb', new THREE.Vector3(-4.2, 0, -7), 1.25, 'Rainforest', REMOTE_ASSETS.rainforest);
+loadRemoteModel('/assets/jungle-tree-light.glb', new THREE.Vector3(10, 0, -2), 0.9, 'Jungle tree', REMOTE_ASSETS.jungleTree);
 
 const keys = new Set<string>();
 const move = { forward: false, back: false, left: false, right: false };
@@ -301,7 +301,8 @@ const chapters = [
 let selectedChapter = 0;
 let selectedMission = 0;
 let missionActive = false;
-const unlockedMissions = new Set<string>(['0-0']);
+let earnedStars = 0;
+const unlockedMissions = new Set<string>(['0-0','1-0','2-0','3-0','4-0']);
 const screens = Array.from(document.querySelectorAll<HTMLElement>('.screen'));
 function showScreen(id: string) {
   screens.forEach(screen => screen.classList.toggle('active', screen.id === id));
@@ -357,6 +358,9 @@ document.querySelector('#resume-game')?.addEventListener('click', () => showScre
 document.querySelector('#restart-game')?.addEventListener('click', beginMission);
 document.querySelector('#stop-game')?.addEventListener('click', () => {
   missionActive = false;
+  earnedStars += 1;
+  document.querySelectorAll('.star-total').forEach(el => el.innerHTML = '✦ <b>' + earnedStars + '</b> STARS');
+  document.querySelectorAll('.game-stars').forEach(el => el.innerHTML = '✦ <b>' + earnedStars + '</b>');
   unlockedMissions.add(selectedChapter + '-' + Math.min(selectedMission + 1, 4));
   document.querySelector('#result-title')!.textContent = chapters[selectedChapter].missions[selectedMission][0].toUpperCase();
   showScreen('results-screen');
@@ -371,5 +375,6 @@ document.querySelectorAll<HTMLButtonElement>('[data-move]').forEach(button => {
 });
 
 renderMissions();
+document.querySelector('#results-screen [data-screen="missions-screen"]')?.addEventListener('click', renderMissions);
 showScreen('home-screen');
 setStatus('');
