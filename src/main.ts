@@ -83,6 +83,8 @@ const missionCourse = new THREE.Group();
 scene.add(missionCourse);
 type HazardZone = { kind: 'log' | 'rock' | 'gap' | 'thorns'; x: number; z: number; width: number; depth: number };
 const hazardZones: HazardZone[] = [];
+const enemies: { group: THREE.Group; health: number }[] = [];
+let combatTimer = 0;
 let goalZ = -78;
 let checkpointZ = 5;
 let missionHits = 0;
@@ -164,7 +166,7 @@ function setStatus(message: string) { if (statusEl) statusEl.textContent = messa
 function setHeroAnimation(state: string) {
   const mixer = heroMixer.current;
   if (!mixer || heroMixer.active === state) return;
-  const aliases: Record<string, string[]> = { run: ['run', 'walk'], swing: ['swing', 'grab', 'idle'], jump: ['jump'], fall: ['fall'], idle: ['idle'] };
+  const aliases: Record<string, string[]> = { run: ['run', 'walk'], swing: ['swing', 'grab', 'idle'], jump: ['jump'], fall: ['fall'], punch: ['punch', 'attack'], idle: ['idle'] };
   const key = Object.keys(heroMixer.actions).find(name => (aliases[state] || [state]).some(alias => name.includes(alias)));
   if (!key) return;
   const next = heroMixer.actions[key];
@@ -264,7 +266,22 @@ function update(dt: number) {
   }
   if (missionActive && currentScreenId === 'gameplay-screen') {
     collisionCooldown = Math.max(0, collisionCooldown - dt);
+    combatTimer = Math.max(0, combatTimer - dt);
     if (player.position.z < -38) checkpointZ = -38;
+    for (const enemy of enemies) {
+      const distance = enemy.group.position.distanceTo(player.position);
+      if (distance < 9) {
+        enemy.group.position.x = THREE.MathUtils.damp(enemy.group.position.x, player.position.x, 1.5, dt);
+        enemy.group.position.z = THREE.MathUtils.damp(enemy.group.position.z, player.position.z - 1.8, 1.2, dt);
+      }
+      if (distance < 1.2 && collisionCooldown === 0) {
+        missionHits += 1;
+        collisionCooldown = 1.1;
+        player.position.set(0, 0.22, checkpointZ);
+        velocity.set(0, 0, 0);
+        setStatus('Guard strike — return to the checkpoint');
+      }
+    }
     if (collisionCooldown === 0) {
       const hit = hazardZones.find(zone => {
         const dx = Math.abs(player.position.x - zone.x);
@@ -290,7 +307,7 @@ function update(dt: number) {
     if (player.position.z <= goalZ) completeMission();
   }
   const moving = input.lengthSq() > .05 && !swinging;
-  setHeroAnimation(swinging ? 'swing' : player.position.y > .25 ? (velocity.y > 0 ? 'jump' : 'fall') : moving ? 'run' : 'idle');
+  setHeroAnimation(combatTimer > 0 ? 'punch' : swinging ? 'swing' : player.position.y > .45 ? (velocity.y > 0 ? 'jump' : 'fall') : moving ? 'run' : 'idle');
   ground.visible = currentScreenId !== 'gameplay-screen';
   const target = player.position.clone().add(new THREE.Vector3(currentScreenId === 'home-screen' ? 2.4 : 0, 2, 0));
   const desired = target.clone().add(new THREE.Vector3(Math.sin(yaw) * 8, 4 + pitch * 5, Math.cos(yaw) * 8));
@@ -371,6 +388,7 @@ function buildMissionCourse() {
   });
   missionCourse.clear();
   hazardZones.length = 0;
+  enemies.length = 0;
   goalZ = -78;
   checkpointZ = 5;
   const deckColors = [0x75502d, 0x66502c, 0x5d4930, 0x6b5635, 0x62503a, 0x75502d];
@@ -425,6 +443,25 @@ function buildMissionCourse() {
       thorns.castShadow = true;
       missionCourse.add(thorns);
       hazardZones.push({ kind, x: thorns.position.x, z, width: 1.9, depth: 1.8 });
+    }
+  }
+  if (selectedChapter >= 3) {
+    for (let i = 0; i < 2; i++) {
+      const guard = new THREE.Group();
+      const uniform = material(i === 0 ? 0x5b4b32 : 0x394b35);
+      const skin = material(0x986a48);
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.82, 4, 8), uniform);
+      torso.position.y = 0.95;
+      const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.29, 10, 8), skin);
+      headMesh.position.y = 1.82;
+      const club = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 1.25, 6), material(0x654326));
+      club.position.set(0.48, 1.05, 0.08);
+      club.rotation.z = -0.22;
+      guard.add(torso, headMesh, club);
+      guard.position.set(i === 0 ? -1.15 : 1.15, 0.22, i === 0 ? -39 : -66);
+      guard.traverse(object => { if (object instanceof THREE.Mesh) object.castShadow = true; });
+      missionCourse.add(guard);
+      enemies.push({ group: guard, health: 2 });
     }
   }
   const arch = new THREE.Group();
@@ -522,9 +559,24 @@ document.querySelector('#stop-game')?.addEventListener('click', () => {
   showScreen('world-screen');
 });
 document.querySelector('#power-action')?.addEventListener('click', () => {
-  if (swinging) { swingSpeed = Math.min(17, swingSpeed + 3.5); }
-  else { velocity.y = Math.max(velocity.y, 8.5); velocity.z -= 2.5; }
-  setStatus('');
+  const target = enemies.find(enemy => enemy.group.position.distanceTo(player.position) < 3.2);
+  if (target) {
+    target.health -= 1;
+    combatTimer = 0.45;
+    setHeroAnimation('punch');
+    if (target.health <= 0) {
+      missionCourse.remove(target.group);
+      enemies.splice(enemies.indexOf(target), 1);
+      setStatus('Guard defeated');
+    } else setStatus('Hit landed — strike again');
+  } else if (swinging) {
+    swingSpeed = Math.min(17, swingSpeed + 3.5);
+    setStatus('Power swing');
+  } else {
+    velocity.y = Math.max(velocity.y, 8.5);
+    velocity.z -= 2.5;
+    setStatus('Power leap');
+  }
 });
 renderMissions();
 document.querySelector('#results-continue')?.addEventListener('click', () => {
