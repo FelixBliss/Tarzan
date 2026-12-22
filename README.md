@@ -1,41 +1,42 @@
 # Tarzan — Android Jungle Adventure
 
-Android-first 3D action-adventure prototype. The project is built for mobile, not desktop.
+Android-first 3D jungle action-adventure. The intended product is a complete, mission-based adventure with separate screens and levels—not a single-screen test game.
 
 ## Current stack
 - Three.js + TypeScript
 - Vite development/build tooling
-- Rapier 3D dependency reserved for the physics integration milestone
-- Capacitor Android packaging is planned for the next foundation step
+- Rapier 3D for physics and traversal
+- Capacitor for Android packaging
 
-## Run locally
+## Project design documents
+- [Full game plan](docs/GAME_PLAN.md)
+- [Screen and navigation architecture](docs/SCREEN_ARCHITECTURE.md)
+- [Campaign and mission design](docs/CAMPAIGN_AND_MISSIONS.md)
+- [Art direction](docs/ART_DIRECTION.md)
+- [Technical architecture](docs/TECHNICAL_ARCHITECTURE.md)
+- [Asset credits and licensing](ASSET_CREDITS.md)
+
+## Product structure
+Dedicated splash, home, save slots, character selection, world map, chapter briefing, mission selection, mission briefing, gameplay, pause, results, collection, progression and settings screens. Missions are distinct levels with their own objectives, hazards, checkpoints and rewards.
+
+## Gameplay direction
+Third-person jungle adventure with free traversal, vine swinging, climbing, jumping, swimming, stealth, combat, rescues, environmental puzzles and authored Temple Run-style chase sequences. Chase set pieces include collapsing bridges, falling trees, rolling obstacles, river hazards and chained jumps.
+
+## Current implementation status
+The repository contains an early procedural prototype, not a finished game. Robust Rapier traversal, original character/animation assets, complete screen navigation, mission systems, art production and Capacitor Android packaging remain to be implemented. No APK/AAB has been completed or device-tested yet.
+
+## Build and checks
 Requires Node.js 22 or newer.
-
 ```bash
 npm install
 npm run dev
-```
-
-Open the local Vite URL in a browser. Desktop keyboard controls: WASD/arrows to move, Space to jump, E to grab/release. Touch controls are included for mobile browser testing.
-
-## Build and checks
-```bash
 npm run typecheck
 npm run build
-npm run preview
 ```
+GitHub Actions is configured for typecheck and production build checks. The latest attempted run was blocked by GitHub account billing/security restrictions, not a reported code compilation error.
 
-GitHub Actions runs typecheck and production build checks on pushes and pull requests.
-
-## Project plan
-See [docs/GAME_PLAN.md](docs/GAME_PLAN.md) for the full roadmap, systems, milestones, performance targets and acceptance criteria.
-See [ASSET_CREDITS.md](ASSET_CREDITS.md) before adding any third-party asset.
-
-## Prototype status
-The current scene is an early procedural placeholder: basic third-person movement, camera, touch buttons, jump and a first-pass swing interaction. It is not yet production-quality physics. Rapier integration, robust rope constraints, vine-to-vine catching, character animation, real 3D art and the native Android wrapper are still outstanding.
-
-## Size target
-The initial Android download target is <=60 MB. This must be verified against actual signed release artifacts; it is not a current measured build size. Optional chapter downloads may be used to keep the initial install small.
+## Performance target
+Initial Android download target: <=60 MB, subject to measurement on the actual release artifact. Target 30 FPS on baseline Android devices and up to 60 FPS on stronger devices.
 
 ## Asset and IP policy
-Use original or properly licensed models, textures, animation, sound and music. Do not include copyrighted Tarzan/Disney character assets, film content, music, logos or ripped game assets without authorization.
+Use original or properly licensed models, textures, animation, sound and music. Verify each asset's license and record its creator, source, attribution and modifications. Do not include unauthorized copyrighted Tarzan/Disney character assets, film content, music, logos or ripped game assets.
