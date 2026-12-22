@@ -79,6 +79,14 @@ const anchors = [
   new THREE.Vector3(8, 9, -8)
 ];
 const vines: THREE.Line[] = [];
+const missionCourse = new THREE.Group();
+scene.add(missionCourse);
+type HazardZone = { kind: 'log' | 'rock' | 'gap' | 'thorns'; x: number; z: number; width: number; depth: number };
+const hazardZones: HazardZone[] = [];
+let goalZ = -78;
+let checkpointZ = 5;
+let missionHits = 0;
+let collisionCooldown = 0;
 anchors.forEach(anchor => {
   const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([anchor.clone().add(new THREE.Vector3(0, 5, 0)), anchor]), vineMat);
   scene.add(line); vines.push(line);
@@ -96,7 +104,7 @@ hair.scale.set(1, .65, 1); hair.position.set(0, 2.13, -.06); player.add(hair);
 scene.add(player);
 player.position.set(0, 0, 5);
 
-const heroMixer = { current: null as THREE.AnimationMixer | null, actions: {} as Record<string, THREE.AnimationAction> };
+const heroMixer = { current: null as THREE.AnimationMixer | null, actions: {} as Record<string, THREE.AnimationAction>, active: '' };
 gltfLoader.load('https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_01_hero.glb', gltf => {
   body.visible = false;
   head.visible = false;
@@ -109,7 +117,7 @@ gltfLoader.load('https://raw.githubusercontent.com/Vuena/free-low-poly-character
   heroMixer.current = new THREE.AnimationMixer(hero);
   for (const clip of gltf.animations) heroMixer.actions[clip.name.toLowerCase()] = heroMixer.current.clipAction(clip);
   const idle = heroMixer.actions['idle'] || gltf.animations[0] && heroMixer.current.clipAction(gltf.animations[0]);
-  idle?.play();
+  if (idle) { idle.play(); heroMixer.active = 'idle'; }
 }, undefined, () => setStatus(''));
 
 
@@ -153,6 +161,17 @@ let lastPointer = new THREE.Vector2();
 let lastTime = performance.now();
 
 function setStatus(message: string) { if (statusEl) statusEl.textContent = message; }
+function setHeroAnimation(state: string) {
+  const mixer = heroMixer.current;
+  if (!mixer || heroMixer.active === state) return;
+  const key = Object.keys(heroMixer.actions).find(name => name.includes(state));
+  if (!key) return;
+  const next = heroMixer.actions[key];
+  const previous = heroMixer.actions[heroMixer.active];
+  next.reset().fadeIn(0.16).play();
+  previous?.fadeOut(0.16);
+  heroMixer.active = key;
+}
 function grabOrRelease() {
   if (swinging) {
     swinging = false;
@@ -241,6 +260,35 @@ function update(dt: number) {
     if (player.position.y < 0) { player.position.y = 0; velocity.y = 0; }
     if (input.lengthSq() > .05) player.rotation.y = Math.atan2(input.x, input.z);
   }
+  if (missionActive && currentScreenId === 'gameplay-screen') {
+    collisionCooldown = Math.max(0, collisionCooldown - dt);
+    if (player.position.z < -38) checkpointZ = -38;
+    if (collisionCooldown === 0) {
+      const hit = hazardZones.find(zone => {
+        const dx = Math.abs(player.position.x - zone.x);
+        const dz = Math.abs(player.position.z - zone.z);
+        if (zone.kind === 'gap') return dx < zone.width * 0.5 && dz < zone.depth * 0.5 && player.position.y < 0.85;
+        if (zone.kind === 'log') return dx < zone.width * 0.5 && dz < 0.75 && player.position.y < 1.55;
+        if (zone.kind === 'rock') return dx < zone.width * 0.5 && dz < zone.depth * 0.5 && player.position.y < 1.35;
+        return dx < zone.width * 0.5 && dz < zone.depth * 0.5 && player.position.y < 1.25;
+      });
+      if (hit) {
+        missionHits += 1;
+        collisionCooldown = 1.1;
+        player.position.set(0, 0, checkpointZ);
+        velocity.set(0, 0, 0);
+        swinging = false;
+        activeVine = -1;
+        setStatus('Obstacle hit — back to the trail checkpoint');
+      }
+    }
+    const remaining = Math.max(0, Math.ceil(Math.abs(player.position.z - goalZ)));
+    const objective = document.querySelector('#game-objective');
+    if (objective) objective.textContent = remaining > 0 ? `REACH THE GOAL · ${remaining} M` : 'GOAL REACHED';
+    if (player.position.z <= goalZ) completeMission();
+  }
+  const moving = input.lengthSq() > .05 && !swinging;
+  setHeroAnimation(swinging ? 'swing' : player.position.y > .25 ? (velocity.y > 0 ? 'jump' : 'fall') : moving ? 'run' : 'idle');
   const target = player.position.clone().add(new THREE.Vector3(currentScreenId === 'home-screen' ? 2.4 : 0, 2, 0));
   const desired = target.clone().add(new THREE.Vector3(Math.sin(yaw) * 8, 4 + pitch * 5, Math.cos(yaw) * 8));
   camera.position.lerp(desired, 1 - Math.pow(.001, dt));
@@ -308,7 +356,92 @@ let selectedChapter = 0;
 let selectedMission = 0;
 let missionActive = false;
 let earnedStars = 0;
+let missionReward = 0;
 const unlockedMissions = new Set<string>(['0-0']);
+function buildMissionCourse() {
+  missionCourse.clear();
+  hazardZones.length = 0;
+  goalZ = -78;
+  checkpointZ = 5;
+  const deckMaterial = material(0x75502d);
+  const ropeMaterial = material(0x4b3522);
+  for (let z = -4; z >= -76; z -= 8) {
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.22, 7.8), deckMaterial);
+    deck.position.set(0, -0.12, z);
+    deck.receiveShadow = true;
+    missionCourse.add(deck);
+    for (let x = -1.7; x <= 1.7; x += 3.4) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 7.8), ropeMaterial);
+      rail.position.set(x, 0.18, z);
+      missionCourse.add(rail);
+    }
+  }
+  const obstacleTypes: HazardZone['kind'][] = ['log', 'rock', 'gap', 'thorns'];
+  for (let i = 0; i < 6; i++) {
+    const z = -10 - i * 11;
+    const kind = obstacleTypes[(selectedChapter * 2 + selectedMission + i) % obstacleTypes.length];
+    if (kind === 'log') {
+      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 4.2, 9), material(0x604027));
+      log.rotation.z = Math.PI / 2;
+      log.position.set(0, 0.55, z);
+      log.castShadow = true;
+      missionCourse.add(log);
+      hazardZones.push({ kind, x: 0, z, width: 4.2, depth: 1.5 });
+    } else if (kind === 'rock') {
+      const x = i % 2 === 0 ? -1.15 : 1.15;
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 1), material(0x77786a));
+      rock.position.set(x, 0.72, z);
+      rock.scale.set(1, 1.15, 1.2);
+      rock.castShadow = true;
+      missionCourse.add(rock);
+      hazardZones.push({ kind, x, z, width: 1.8, depth: 1.8 });
+    } else if (kind === 'gap') {
+      const water = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.12, 5.2), material(0x245f68));
+      water.position.set(0, -0.65, z);
+      missionCourse.add(water);
+      for (let plank = -1; plank <= 1; plank++) {
+        const board = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.16, 1.3), deckMaterial);
+        board.position.set(plank * 1.45, -0.18, z + (plank % 2) * 0.3);
+        board.rotation.y = plank * 0.08;
+        missionCourse.add(board);
+      }
+      hazardZones.push({ kind, x: 0, z, width: 3.8, depth: 4.8 });
+    } else {
+      const thorns = new THREE.Mesh(new THREE.ConeGeometry(1.05, 1.25, 7), material(0x49612d));
+      thorns.position.set(i % 2 === 0 ? 1.1 : -1.1, 0.55, z);
+      thorns.castShadow = true;
+      missionCourse.add(thorns);
+      hazardZones.push({ kind, x: thorns.position.x, z, width: 1.9, depth: 1.8 });
+    }
+  }
+  const arch = new THREE.Group();
+  const postMaterial = material(0x604027);
+  for (const x of [-2, 2]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 4.2, 8), postMaterial);
+    post.position.set(x, 2.1, goalZ);
+    arch.add(post);
+  }
+  const top = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.38, 0.4), postMaterial);
+  top.position.set(0, 4.15, goalZ);
+  arch.add(top);
+  missionCourse.add(arch);
+}
+function completeMission() {
+  if (!missionActive) return;
+  missionActive = false;
+  missionReward = Math.max(1, 3 - missionHits);
+  earnedStars += missionReward;
+  document.querySelectorAll('.star-total').forEach(el => el.innerHTML = '✦ <b>' + earnedStars + '</b> STARS');
+  document.querySelectorAll('.game-stars').forEach(el => el.innerHTML = '✦ <b>' + earnedStars + '</b>');
+  document.querySelector('#result-title')!.textContent = chapters[selectedChapter].missions[selectedMission][0].toUpperCase();
+  const resultStars = document.querySelector('.result-stars');
+  if (resultStars) resultStars.textContent = '✦ '.repeat(missionReward).trim();
+  if (selectedMission < chapters[selectedChapter].missions.length - 1) unlockedMissions.add(selectedChapter + '-' + (selectedMission + 1));
+  else if (selectedChapter < chapters.length - 1) unlockedMissions.add((selectedChapter + 1) + '-0');
+  const continueButton = document.querySelector<HTMLButtonElement>('#results-continue');
+  if (continueButton) continueButton.dataset.next = selectedMission < chapters[selectedChapter].missions.length - 1 ? 'missions-screen' : 'world-screen';
+  showScreen('results-screen');
+}
 const screens = Array.from(document.querySelectorAll<HTMLElement>('.screen'));
 let currentScreenId = 'home-screen';
 function showScreen(id: string) {
@@ -353,11 +486,17 @@ document.querySelectorAll<HTMLButtonElement>('[data-chapter]').forEach(button =>
 });
 document.querySelector('#open-missions')?.addEventListener('click', () => { renderMissions(); showScreen('missions-screen'); });
 function beginMission() {
+  buildMissionCourse();
   missionActive = true;
+  missionHits = 0;
+  missionReward = 0;
   player.position.set(0, 0, 5);
   velocity.set(0, 0, 0);
   swinging = false;
+  activeVine = -1;
   showScreen('gameplay-screen');
+  const objective = document.querySelector('#game-objective');
+  if (objective) objective.textContent = chapters[selectedChapter].missions[selectedMission][2].toUpperCase();
   setStatus('');
 }
 document.querySelector('#start-mission')?.addEventListener('click', beginMission);
@@ -366,25 +505,14 @@ document.querySelector('#resume-game')?.addEventListener('click', () => showScre
 document.querySelector('#restart-game')?.addEventListener('click', beginMission);
 document.querySelector('#stop-game')?.addEventListener('click', () => {
   missionActive = false;
-  earnedStars += 1;
-  document.querySelectorAll('.star-total').forEach(el => el.innerHTML = '✦ <b>' + earnedStars + '</b> STARS');
-  document.querySelectorAll('.game-stars').forEach(el => el.innerHTML = '✦ <b>' + earnedStars + '</b>');
-  if (selectedMission < chapters[selectedChapter].missions.length - 1) unlockedMissions.add(selectedChapter + '-' + (selectedMission + 1));
-  else if (selectedChapter < chapters.length - 1) unlockedMissions.add((selectedChapter + 1) + '-0');
-  const continueButton = document.querySelector<HTMLButtonElement>('#results-continue');
-  if (continueButton) continueButton.dataset.next = selectedMission < chapters[selectedChapter].missions.length - 1 ? 'missions-screen' : 'world-screen';
-  document.querySelector('#result-title')!.textContent = chapters[selectedChapter].missions[selectedMission][0].toUpperCase();
-  showScreen('results-screen');
+  swinging = false;
+  showScreen('world-screen');
 });
 document.querySelector('#power-action')?.addEventListener('click', () => {
   if (swinging) { swingSpeed = Math.min(17, swingSpeed + 3.5); }
   else { velocity.y = Math.max(velocity.y, 8.5); velocity.z -= 2.5; }
   setStatus('');
 });
-document.querySelectorAll<HTMLButtonElement>('[data-move]').forEach(button => {
-  button.addEventListener('pointerdown', event => { event.preventDefault(); });
-});
-
 renderMissions();
 document.querySelector('#results-continue')?.addEventListener('click', () => {
   const nextScreen = document.querySelector<HTMLButtonElement>('#results-continue')?.dataset.next;
