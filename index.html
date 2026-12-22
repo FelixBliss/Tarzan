@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#07140d" />
+    <meta name="description" content="Tarzan — Android-first 3D jungle action-adventure prototype." />
+    <title>Tarzan — Jungle Prototype</title>
+  </head>
+  <body>
+    <div id="game"></div>
+    <div id="hud">
+      <div class="brand">TARZAN <span>JUNGLE PROTOTYPE</span></div>
+      <div id="objective">Reach the canopy platform</div>
+      <div id="hint">Move · Jump · Grab a vine · Release to launch</div>
+      <div id="status">Explore the clearing</div>
+      <div id="controls">
+        <div class="move-pad">
+          <button data-move="forward" aria-label="Move forward">▲</button>
+          <div><button data-move="left" aria-label="Move left">◀</button><button data-move="back" aria-label="Move backward">▼</button><button data-move="right" aria-label="Move right">▶</button></div>
+        </div>
+        <div class="action-pad"><button id="jump">JUMP</button><button id="grab">GRAB</button></div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
