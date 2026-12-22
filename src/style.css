@@ -18,3 +18,6 @@
 
 /* Mobile-first gesture navigation */
 .game-bottom{justify-content:flex-end;pointer-events:none}.gesture-hint{position:absolute;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90vw;text-align:center;font-size:8px;line-height:1.7;letter-spacing:.12em;color:#f0e5c8;text-shadow:0 2px 6px #000;opacity:.72;pointer-events:none}.gameplay-screen canvas{touch-action:none}.gameplay-screen{touch-action:none}
+
+/* Let the 3D canvas receive swipe gestures between visible controls */
+#interface{pointer-events:none}.screen.active button,.screen.active .mission-list,.screen.active .world-map{pointer-events:auto}.game-top,.game-bottom{pointer-events:none}.game-top button,.action-cluster button{pointer-events:auto}
