@@ -3,24 +3,78 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#07140d" />
-    <meta name="description" content="Tarzan — Android-first 3D jungle action-adventure prototype." />
-    <title>Tarzan — Jungle Prototype</title>
+    <meta name="theme-color" content="#102116" />
+    <meta name="description" content="A forest adventure of wild journeys, ancient paths and heroic missions." />
+    <title>Tarzan — Heart of the Wild</title>
   </head>
   <body>
     <div id="game"></div>
-    <div id="hud">
-      <div class="brand">TARZAN <span>JUNGLE PROTOTYPE</span></div>
-      <div id="objective">Reach the canopy platform</div>
-      <div id="hint">Move · Jump · Grab a vine · Release to launch</div>
-      <div id="status">Explore the clearing</div>
-      <div id="controls">
-        <div class="move-pad">
-          <button data-move="forward" aria-label="Move forward">▲</button>
-          <div><button data-move="left" aria-label="Move left">◀</button><button data-move="back" aria-label="Move backward">▼</button><button data-move="right" aria-label="Move right">▶</button></div>
+    <div id="interface">
+      <section class="screen active" id="home-screen">
+        <div class="brand-mark">TARZAN <span>HEART OF THE WILD</span></div>
+        <div class="home-layout">
+          <div class="hero-stage"><div class="hero-glow"></div><div class="hero-silhouette">✦</div><div class="hero-name">THE WILD CALLS</div></div>
+          <div class="home-actions">
+            <div class="eyebrow">THE ADVENTURE BEGINS</div>
+            <h1>ENTER THE<br><em>JUNGLE</em></h1>
+            <button class="wood-button primary" data-screen="world-screen">PLAY <span>➜</span></button>
+            <button class="wood-button" data-screen="world-screen">WORLD MAP</button>
+            <button class="wood-button" data-screen="character-screen">CHARACTER</button>
+            <button class="wood-button small" data-screen="settings-screen">SETTINGS</button>
+            <div class="star-total">✦ <b>0</b> STARS</div>
+          </div>
         </div>
-        <div class="action-pad"><button id="jump">JUMP</button><button id="grab">GRAB</button></div>
-      </div>
+      </section>
+
+      <section class="screen" id="world-screen">
+        <header class="screen-header"><button class="wood-icon" data-screen="home-screen">‹</button><div><span>YOUR JOURNEY</span><h2>WORLD MAP</h2></div><div class="star-total">✦ 0</div></header>
+        <div class="world-map">
+          <div class="map-path"></div>
+          <button class="region-node selected" data-chapter="0"><b>Ⅰ</b><span>GREENHEART</span><small>FOREST</small></button>
+          <button class="region-node" data-chapter="1"><b>Ⅱ</b><span>RIVER TEETH</span><small>RAPIDS</small></button>
+          <button class="region-node" data-chapter="2"><b>Ⅲ</b><span>THE EXPEDITION</span><small>WILDERNESS</small></button>
+          <button class="region-node" data-chapter="3"><b>Ⅳ</b><span>LOST RUINS</span><small>ANCIENT</small></button>
+          <button class="region-node" data-chapter="4"><b>Ⅴ</b><span>HEART OF WILD</span><small>SUMMIT</small></button>
+        </div>
+        <div class="bottom-action"><div><span class="eyebrow" id="region-kicker">CHAPTER 01</span><h3 id="region-title">GREENHEART CANOPY</h3></div><button class="wood-button primary" id="open-missions">ENTER ➜</button></div>
+      </section>
+
+      <section class="screen" id="missions-screen">
+        <header class="screen-header"><button class="wood-icon" data-screen="world-screen">‹</button><div><span id="mission-chapter">CHAPTER 01</span><h2>MISSIONS</h2></div><div class="star-total">✦ 0</div></header>
+        <div class="mission-list" id="mission-list"></div>
+      </section>
+
+      <section class="screen" id="briefing-screen">
+        <header class="screen-header"><button class="wood-icon" data-screen="missions-screen">‹</button><div><span>MISSION BRIEFING</span><h2 id="brief-title">CANOPY RUN</h2></div></header>
+        <div class="briefing-art"><div class="briefing-emblem">✦</div></div>
+        <div class="briefing-copy"><span class="eyebrow" id="brief-chapter">GREENHEART CANOPY</span><p id="brief-description">Run the canopy trail. Leap the broken branches and reach the old watch platform.</p><div class="brief-goals"><span>✦ MAIN GOAL</span><b id="brief-goal">Reach the watch platform</b></div></div>
+        <button class="wood-button primary wide" id="start-mission">PLAY MISSION ➜</button>
+      </section>
+
+      <section class="screen" id="character-screen">
+        <header class="screen-header"><button class="wood-icon" data-screen="home-screen">‹</button><div><span>YOUR HERO</span><h2>CHARACTER</h2></div></header>
+        <div class="character-showcase"><div class="character-figure">✦</div><h2>THE JUNGLE GUARDIAN</h2><p>Brave • Agile • Unbound</p></div>
+        <div class="power-row"><div><span>POWER</span><b>01</b></div><div><span>AGILITY</span><b>01</b></div><div><span>VITALITY</span><b>01</b></div></div>
+        <button class="wood-button wide" data-screen="world-screen">BACK TO WORLD ➜</button>
+      </section>
+
+      <section class="screen" id="settings-screen">
+        <header class="screen-header"><button class="wood-icon" data-screen="home-screen">‹</button><div><span>GAME OPTIONS</span><h2>SETTINGS</h2></div></header>
+        <div class="settings-list"><button class="setting-row">SOUND <span>ON ◉</span></button><button class="setting-row">MUSIC <span>ON ◉</span></button><button class="setting-row">GRAPHICS <span>HIGH ▾</span></button><button class="setting-row">CAMERA <span>DEFAULT ▾</span></button></div>
+      </section>
+
+      <section class="screen gameplay-screen" id="gameplay-screen">
+        <div class="game-top"><button class="wood-icon" id="pause-game">Ⅱ</button><div class="mission-label"><span>GREENHEART CANOPY</span><b id="game-objective">REACH THE WATCH PLATFORM</b></div><div class="game-stars">✦ <b>0</b></div></div>
+        <div class="game-bottom"><div class="move-cluster"><button data-move="forward">▲</button><div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div></div><div class="action-cluster"><button id="power-action">POWER</button><button id="jump">JUMP</button><button id="grab">GRAB</button></div></div>
+      </section>
+
+      <section class="screen pause-screen" id="pause-screen">
+        <div class="pause-panel"><span class="eyebrow">THE JUNGLE WAITS</span><h2>PAUSED</h2><button class="wood-button primary" id="resume-game">RESUME</button><button class="wood-button" id="restart-game">RESTART</button><button class="wood-button" id="stop-game">STOP</button></div>
+      </section>
+
+      <section class="screen" id="results-screen">
+        <div class="results-panel"><span class="eyebrow">MISSION COMPLETE</span><h1>WILD<br><em>VICTORY</em></h1><div class="result-stars">✦ ✦ ✦</div><p id="result-title">CANOPY RUN</p><button class="wood-button primary wide" data-screen="missions-screen">CONTINUE ➜</button><button class="wood-button wide" data-screen="home-screen">HOME</button></div>
+      </section>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
