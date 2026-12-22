@@ -80,6 +80,7 @@ const anchors = [
   new THREE.Vector3(8, 9, -8)
 ];
 const vines: THREE.Line[] = [];
+const vineKnots: THREE.Mesh[] = [];
 const missionCourse = new THREE.Group();
 scene.add(missionCourse);
 type HazardZone = { kind: 'log' | 'rock' | 'gap' | 'thorns' | 'branch-under' | 'branch-over'; x: number; z: number; width: number; depth: number };
@@ -102,7 +103,7 @@ anchors.forEach(anchor => {
   const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([anchor.clone().add(new THREE.Vector3(0, 5, 0)), anchor]), vineMat);
   scene.add(line); vines.push(line);
   const knot = new THREE.Mesh(new THREE.SphereGeometry(.17, 8, 8), material(0xc5a66b));
-  knot.position.copy(anchor); scene.add(knot);
+  knot.position.copy(anchor); scene.add(knot); vineKnots.push(knot);
 });
 
 const player = new THREE.Group();
@@ -417,7 +418,21 @@ let missionActive = false;
 let earnedStars = 0;
 let missionReward = 0;
 const unlockedMissions = new Set<string>(['0-0']);
+function rebuildVineRoute() {
+  for (const line of vines) { scene.remove(line); line.geometry.dispose(); }
+  for (const knot of vineKnots) { scene.remove(knot); knot.geometry.dispose(); }
+  vines.length = 0; vineKnots.length = 0;
+  const route = Array.from({ length: 7 }, (_, i) => new THREE.Vector3([0, -2.2, 2.1, -1.8, 1.7, -1.4, 0][i], 5.8 + (i % 3) * .55, -1 - i * 12));
+  anchors.splice(0, anchors.length, ...route);
+  anchors.forEach(anchorPoint => {
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([anchorPoint.clone().add(new THREE.Vector3(0, 5.5, 0)), anchorPoint]), vineMat);
+    scene.add(line); vines.push(line);
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 8), material(0xc5a66b));
+    knot.position.copy(anchorPoint); scene.add(knot); vineKnots.push(knot);
+  });
+}
 function buildMissionCourse() {
+  rebuildVineRoute();
   if (physicsWorld) { for (const body of courseBodies) physicsWorld.removeRigidBody(body); }
   courseBodies.length = 0; climbPoints.length = 0; clearSwingJoint();
   missionCourse.traverse(object => {
