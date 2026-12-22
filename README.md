@@ -38,5 +38,8 @@ GitHub Actions is configured for typecheck and production build checks. The late
 ## Performance target
 Initial Android download target: <=60 MB, subject to measurement on the actual release artifact. Target 30 FPS on baseline Android devices and up to 60 FPS on stronger devices.
 
+## Dropping in real assets
+Place GLB and HDR files at the paths listed in [public/assets/README.md](public/assets/README.md). The game loads them on start. Anything missing keeps its procedural placeholder, so the game still runs. Record each file in [ASSET_CREDITS.md](ASSET_CREDITS.md) before committing it.
+
 ## Asset and IP policy
 Use original or properly licensed models, textures, animation, sound and music. Verify each asset's license and record its creator, source, attribution and modifications. Do not include unauthorized copyrighted Tarzan/Disney character assets, film content, music, logos or ripped game assets.

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { AssetLibrary } from './assets/library';
 import './style.css';
 
 const root = document.querySelector<HTMLDivElement>('#game')!;
@@ -8,13 +8,8 @@ const statusEl = document.querySelector<HTMLDivElement>('#status');
 const hintEl = document.querySelector<HTMLDivElement>('#hint');
 
 const scene = new THREE.Scene();
-const gltfLoader = new GLTFLoader();
+const assets = new AssetLibrary();
 
-// CC0 lightweight models. Kept remote until binary files can be transferred into the repository.
-const REMOTE_ASSETS = {
-  rainforest: 'https://grab3d.com/dl/rainforest/rainforest-light.glb',
-  jungleTree: 'https://grab3d.com/dl/jungle-tree/jungle-tree-light.glb'
-};
 scene.background = new THREE.Color(0x8ab7a0);
 scene.fog = new THREE.FogExp2(0x8ab7a0, 0.012);
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 260);
@@ -26,6 +21,8 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
 root.appendChild(renderer.domElement);
 
 scene.add(new THREE.HemisphereLight(0xc9edff, 0x263b1d, 2));
@@ -50,6 +47,8 @@ const grassMats = [material(0x376f32), material(0x56833b), material(0x244f2b)];
 const mossMat = material(0x6b8738);
 const barkMat = material(0x4b3020);
 function addTree(x: number, z: number, scale = 1) {
+  const glbTree = assets.instantiate('tree');
+  if (glbTree) { glbTree.position.set(x, 0, z); glbTree.rotation.y = Math.random() * Math.PI * 2; glbTree.scale.multiplyScalar(scale); scene.add(glbTree); return; }
   const group = new THREE.Group(); group.position.set(x, 0, z);
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.34*scale,.72*scale,10*scale,10), trunkMat);
   trunk.position.y=5*scale; trunk.castShadow=true; group.add(trunk);
@@ -71,6 +70,8 @@ function addTree(x: number, z: number, scale = 1) {
   scene.add(group);
 }
 function addFern(x:number,z:number,s=1){
+ const glbFern = assets.instantiate('fern');
+ if (glbFern) { glbFern.position.set(x, 0, z); glbFern.rotation.y = Math.random() * Math.PI * 2; glbFern.scale.multiplyScalar(s); scene.add(glbFern); return; }
  const fern=new THREE.Group(); fern.position.set(x,.04,z);
  for(let f=0;f<9;f++){const a=f*Math.PI*2/9, len=(1.1+Math.sin(f*3)*.25)*s;
   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018*s,.035*s,len,5),fernMat);stem.position.set(Math.cos(a)*len*.42,len*.34,Math.sin(a)*len*.42);stem.rotation.z=-Math.cos(a)*.65;stem.rotation.x=Math.sin(a)*.65;fern.add(stem);
@@ -82,6 +83,7 @@ function addGroundCover(x:number,z:number){
  for(let i=0;i<16;i++){const h=.25+Math.random()*.55;const blade=new THREE.Mesh(new THREE.ConeGeometry(.09,h,4),grassMats[i%3]);blade.position.set((Math.random()-.5)*1.8,h/2,(Math.random()-.5)*1.8);blade.rotation.z=(Math.random()-.5)*.35;patch.add(blade);}
  const moss=new THREE.Mesh(new THREE.SphereGeometry(.42,7,5),mossMat);moss.scale.set(1.8,.22,1.2);moss.position.y=.08;patch.add(moss);scene.add(patch);
 }
+function buildForest() {
 for(let i=0;i<76;i++){
  const z=8-(i%19)*5.1, side=i%2?1:-1, x=side*(6+Math.random()*12);
  addTree(x,z,.75+Math.random()*.85);
@@ -89,6 +91,7 @@ for(let i=0;i<76;i++){
  addGroundCover(side*(2.8+Math.random()*2),z+.8);
 }
 for(let i=0;i<42;i++){const z=8-Math.random()*92;addFern((Math.random()-.5)*10,z,.55+Math.random()*.65);}
+}
 
 const platform = new THREE.Mesh(new THREE.BoxGeometry(5, .45, 3), platformMat);
 platform.position.set(0, 6, -13);
@@ -140,45 +143,25 @@ scene.add(player);
 player.position.set(0, 0, 5);
 
 const heroMixer = { current: null as THREE.AnimationMixer | null, actions: {} as Record<string, THREE.AnimationAction>, active: '' };
-gltfLoader.load('https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_01_hero.glb', gltf => {
+function attachHero() {
+  const hero = assets.instantiate('hero');
+  if (!hero) { setStatus('Placeholder hero in use. Add public/assets/models/hero.glb'); return; }
   body.visible = false;
   head.visible = false;
   hair.visible = false;
-  const hero = gltf.scene;
-  hero.scale.setScalar(0.95);
-  hero.position.y = 0;
-  hero.traverse(object => { if (object instanceof THREE.Mesh) { object.castShadow = true; object.receiveShadow = true; } });
   player.add(hero);
-  heroMixer.current = new THREE.AnimationMixer(hero);
-  for (const clip of gltf.animations) heroMixer.actions[clip.name.toLowerCase()] = heroMixer.current.clipAction(clip);
-  const idle = heroMixer.actions['idle'] || gltf.animations[0] && heroMixer.current.clipAction(gltf.animations[0]);
-  if (idle) { idle.play(); heroMixer.active = 'idle'; }
-}, undefined, () => setStatus(''));
-
-
-
-function loadRemoteModel(url: string, position: THREE.Vector3, scale: number, label: string, fallbackUrl?: string) {
-  gltfLoader.load(
-    url,
-    gltf => {
-      const model = gltf.scene;
-      model.position.copy(position);
-      model.scale.setScalar(scale);
-      model.traverse(object => {
-        if (object instanceof THREE.Mesh) {
-          object.castShadow = true;
-          object.receiveShadow = true;
-        }
-      });
-      scene.add(model);
-      setStatus(label + ' asset loaded');
-    },
-    undefined,
-    () => { if (fallbackUrl && url !== fallbackUrl) loadRemoteModel(fallbackUrl, position, scale, label); }
-  );
+  const mixer = new THREE.AnimationMixer(hero);
+  heroMixer.current = mixer;
+  for (const clip of assets.clips('hero')) heroMixer.actions[clip.name.toLowerCase()] = mixer.clipAction(clip);
+  const names = Object.keys(heroMixer.actions);
+  console.info('Hero clips:', names.join(', ') || 'none');
+  const idleKey = names.find(name => name.includes('idle')) ?? names[0];
+  if (idleKey) { heroMixer.actions[idleKey].play(); heroMixer.active = idleKey; }
 }
-loadRemoteModel('/assets/rainforest-light.glb', new THREE.Vector3(-4.2, 0, -7), 1.25, 'Rainforest', REMOTE_ASSETS.rainforest);
-loadRemoteModel('/assets/jungle-tree-light.glb', new THREE.Vector3(10, 0, -2), 0.9, 'Jungle tree', REMOTE_ASSETS.jungleTree);
+
+
+
+
 
 const keys = new Set<string>();
 const move = { forward: false, back: false, left: false, right: false };
@@ -281,8 +264,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-move]').forEach(button => {
   button.addEventListener('lostpointercapture', release);
 });
 let gestureStart = new THREE.Vector2();
-let gestureMoved = false;
-renderer.domElement.addEventListener('pointerdown', e => { pointerDown=true; gestureMoved=false; gestureStart.set(e.clientX,e.clientY); lastPointer.set(e.clientX,e.clientY); });
+renderer.domElement.addEventListener('pointerdown', e => { pointerDown=true; gestureStart.set(e.clientX,e.clientY); lastPointer.set(e.clientX,e.clientY); });
 window.addEventListener('pointerup', e => {
  if(!pointerDown)return; pointerDown=false;
  const dx=e.clientX-gestureStart.x, dy=e.clientY-gestureStart.y;
@@ -396,7 +378,16 @@ function animate(now: number) {
   const dt = Math.min((now - lastTime) / 1000, .033); lastTime = now;
   update(dt); renderer.render(scene, camera);
 }
-void initializePhysics().catch(() => setStatus('Physics fallback active')).finally(() => requestAnimationFrame(animate));
+async function boot() {
+  await assets.loadAll();
+  if (assets.missing.length) console.info('Using placeholders for:', assets.missing.join(', '));
+  await assets.loadEnvironment(renderer, scene);
+  buildForest();
+  attachHero();
+  await initializePhysics().catch(() => setStatus('Physics fallback active'));
+  requestAnimationFrame(animate);
+}
+void boot();
 window.addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
@@ -517,8 +508,9 @@ function buildMissionCourse() {
       hazardZones.push({ kind, x: 0, z, width: 4.5, depth: 1.5 });
     } else if (kind === 'rock') {
       const x = i % 2 === 0 ? -1.15 : 1.15;
-      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 1), material(0x77786a));
-      rock.position.set(x, 0.72, z);
+      const rockModel = assets.instantiate('rock');
+      const rock: THREE.Object3D = rockModel ?? new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 1), material(0x77786a));
+      rock.position.set(x, rockModel ? 0 : 0.72, z);
       rock.scale.set(1, 1.15, 1.2);
       rock.castShadow = true;
       missionCourse.add(rock);

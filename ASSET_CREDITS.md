@@ -1,47 +1,45 @@
 # Asset Credits and License Register
 
-No third-party art, models, audio or textures are included in the initial prototype. The current scene uses procedural placeholder geometry generated in code.
+The game currently ships with no third-party assets. It uses procedural placeholder geometry until real files are dropped into `public/assets/` (see `public/assets/README.md` for the exact file names).
 
 Before adding any external asset, record the asset name/type, creator, source URL, exact license and URL, attribution, commercial-use/modification permissions, date checked, file path and modifications.
 
 Potential sources to evaluate (verify each individual asset's license before use):
-- https://polyhaven.com/
+- https://polyhaven.com/ (CC0 textures and HDRI skies)
 - https://kenney.nl/assets
-- https://sketchfab.com/
+- https://sketchfab.com/ (filter for licenses that allow commercial use)
 - Original assets created in Blender.
 
 Do not commit copyrighted Tarzan/Disney character models, film footage, soundtrack, logos or ripped game assets without explicit authorization.
 
-## Shortlist for the first jungle vertical slice
+## Register
 
-These are candidate sources, not yet imported into the game. Confirm the current license in the downloaded package before use and retain the license file.
+Fill one row per file in `public/assets/`. Leave a row's status as "Pending" until its license is checked.
 
-- [Low Poly Swamp & Jungle Pack — reodesuxz](https://reodesuxz.itch.io/low-poly-swamp-jungle-pack): listing describes 28 GLB/FBX/OBJ/Blend assets (jungle trees, plants, rocks, ruins, props and creatures), with personal and commercial use permitted and no attribution required; it prohibits reselling/redistributing the pack. Suitable for a fast prototype if its low-poly art direction is approved.
-- [Kenney Nature Kit](https://kenney.nl/assets/nature-kit): broad outdoor asset kit; verify the official download's included license and choose individual GLB assets suitable for the scene.
-- [Dense Temperate Forest Flora](https://3dassets.dev/packs/dense-temperate-forest-flora): 125 GLB models, 8.9 MB total, CC0 according to the pack listing. Temperate rather than tropical; useful for generic vegetation only.
-- [Poly Haven](https://polyhaven.com/): useful for CC0 PBR textures/HDRIs and selected environment assets; verify each asset page.
+| Slot | File | Asset name | Creator | Source URL | License and URL | Attribution required | Commercial use | Date checked | Modifications | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| hero | `models/hero.glb` | | | | | | | | | Pending |
+| tree | `models/tree.glb` | | | | | | | | | Pending |
+| fern | `models/fern.glb` | | | | | | | | | Pending |
+| rock | `models/rock.glb` | | | | | | | | | Pending |
+| sky | `hdr/sky.hdr` | | | | | | | | | Pending |
 
-Art direction note: the first asset pack may be used to block out gameplay, but it does not meet the intended cinematic semi-realistic final art target by itself. Replace or augment with original/appropriately licensed hero, foliage, water and wildlife assets as the vertical slice matures.
+## Candidate sources for the first jungle vertical slice
 
-## Assets referenced by the current prototype
+These are candidate sources, not yet imported into the game. Confirm the current license in the downloaded package before use and keep the license file.
 
-The prototype currently attempts to load these lightweight GLBs directly from their public source URLs at runtime. They have not been committed as local binary files because the browser automation session could not retrieve the binary downloads.
+- [Low Poly Swamp & Jungle Pack — reodesuxz](https://reodesuxz.itch.io/low-poly-swamp-jungle-pack): listing describes 28 GLB/FBX/OBJ/Blend assets, with personal and commercial use permitted and no attribution required; it prohibits reselling or redistributing the pack. Suitable for a fast blockout if its low-poly look is approved.
+- [Kenney Nature Kit](https://kenney.nl/assets/nature-kit): broad outdoor asset kit; verify the included license and choose individual GLB assets for the scene.
+- [Dense Temperate Forest Flora](https://3dassets.dev/packs/dense-temperate-forest-flora): listed as CC0 with 125 GLB models. Temperate rather than tropical, so useful for generic vegetation only.
+- [Poly Haven](https://polyhaven.com/): CC0 PBR textures and HDRIs. Check each asset page.
 
-| Asset | Runtime source | Format/size | License |
-|---|---|---:|---|
-| Rainforest diorama | https://grab3d.com/dl/rainforest/rainforest-light.glb | GLB, approx. 944 KB | CC0 1.0 |
-| Jungle tree | https://grab3d.com/dl/jungle-tree/jungle-tree-light.glb | GLB, approx. 589 KB | CC0 1.0 |
+Art direction note: a low-poly pack can block out gameplay, but it does not meet the semi-realistic final art target by itself. Replace or augment it with original or appropriately licensed hero, foliage, water and wildlife assets as the vertical slice matures.
 
-Source pages: https://grab3d.com/models/nature/rainforest/ and https://grab3d.com/models/nature/jungle-tree/
-License terms: https://grab3d.com/license/
+## Previously referenced, no longer loaded
 
-**Important:** Remote loading requires internet access and successful cross-origin requests from the asset host. These files are not yet bundled in the Android package. Before an offline-capable Android release, download the GLBs and store them under `public/assets/`, then change the loader URLs to local paths. Keep procedural geometry as a fallback.
+The earlier prototype fetched two Grab3D models at runtime. The game no longer requests them, so they are not part of the build. Their license terms were recorded as CC0 1.0 in an earlier note, which has not been re-checked. Re-verify them on the source page before any reuse: https://grab3d.com/license/
 
+- Rainforest diorama: https://grab3d.com/models/nature/rainforest/
+- Jungle tree: https://grab3d.com/models/nature/jungle-tree/
 
-## Verified CC0 assets selected for integration
-
-- [Rainforest Diorama — Grab3D](https://grab3d.com/models/nature/rainforest/): lightweight GLB, 944 KB, 20,778 triangles, 1K textures, CC0 1.0. Download source: https://grab3d.com/dl/rainforest/rainforest-light.glb. TinyFish completed the browser download, but repository upload has not yet been confirmed.
-- [Jungle Tree — Grab3D](https://grab3d.com/models/nature/jungle-tree/): lightweight GLB, 589 KB, 10,713 triangles, 1K textures, CC0 1.0. Download source: https://grab3d.com/dl/jungle-tree/jungle-tree-light.glb.
-- [Low Poly Hero Character — Vuena](https://github.com/Vuena/free-low-poly-characters-cc0): `GLB/blocky_01_hero.glb`, 370,184 bytes, rigged with 10 clips including idle, walk, run, jump, fall, punch and death. CC0 1.0; commercial use allowed, no attribution required. Runtime source: https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_01_hero.glb.
-
-The hero is a lightweight temporary character base. Final jungle-protagonist styling and traversal/combat animation coverage will be developed or sourced separately. Grab3D license terms: https://grab3d.com/license/.
+The earlier prototype also loaded a hero character directly from a GitHub URL (`Vuena/free-low-poly-characters-cc0`, `blocky_01_hero.glb`), recorded as CC0 1.0. It is not bundled now. To use it, download the file, check its license again, and place it at `public/assets/models/hero.glb`.
