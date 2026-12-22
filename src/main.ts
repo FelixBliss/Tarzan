@@ -241,7 +241,7 @@ function update(dt: number) {
     if (player.position.y < 0) { player.position.y = 0; velocity.y = 0; }
     if (input.lengthSq() > .05) player.rotation.y = Math.atan2(input.x, input.z);
   }
-  const target = player.position.clone().add(new THREE.Vector3(0, 2, 0));
+  const target = player.position.clone().add(new THREE.Vector3(currentScreenId === 'home-screen' ? 2.4 : 0, 2, 0));
   const desired = target.clone().add(new THREE.Vector3(Math.sin(yaw) * 8, 4 + pitch * 5, Math.cos(yaw) * 8));
   camera.position.lerp(desired, 1 - Math.pow(.001, dt));
   camera.lookAt(target);
@@ -262,6 +262,12 @@ window.addEventListener('resize', () => {
 });
 
 const chapters = [
+  { title: 'THE FIRST CALL', name: 'Prologue', missions: [
+    ['Awakening','Find your way through the forest and learn to move.','Reach the clearing'],
+    ['Into the Canopy','Climb the roots and leap to the first branch.','Reach the high branch'],
+    ['First Swing','Catch a vine, build speed and release across the gap.','Cross the ravine'],
+    ['The Broken Crossing','Escape the collapsing bridge and reach the safe path.','Reach the far side']
+  ]},
   { title: 'GREENHEART CANOPY', name: 'Greenheart', missions: [
     ['Canopy Run','Race across the high branches and leap the broken limbs.','Reach the watch platform'],
     ['Vineway','Swing across the ravine and catch the hanging vines.','Cross the ravine'],
@@ -302,9 +308,11 @@ let selectedChapter = 0;
 let selectedMission = 0;
 let missionActive = false;
 let earnedStars = 0;
-const unlockedMissions = new Set<string>(['0-0','1-0','2-0','3-0','4-0']);
+const unlockedMissions = new Set<string>(['0-0']);
 const screens = Array.from(document.querySelectorAll<HTMLElement>('.screen'));
+let currentScreenId = 'home-screen';
 function showScreen(id: string) {
+  currentScreenId = id;
   screens.forEach(screen => screen.classList.toggle('active', screen.id === id));
 }
 document.querySelectorAll<HTMLElement>('[data-screen]').forEach(button => {
@@ -361,7 +369,10 @@ document.querySelector('#stop-game')?.addEventListener('click', () => {
   earnedStars += 1;
   document.querySelectorAll('.star-total').forEach(el => el.innerHTML = '✦ <b>' + earnedStars + '</b> STARS');
   document.querySelectorAll('.game-stars').forEach(el => el.innerHTML = '✦ <b>' + earnedStars + '</b>');
-  unlockedMissions.add(selectedChapter + '-' + Math.min(selectedMission + 1, 4));
+  if (selectedMission < chapters[selectedChapter].missions.length - 1) unlockedMissions.add(selectedChapter + '-' + (selectedMission + 1));
+  else if (selectedChapter < chapters.length - 1) unlockedMissions.add((selectedChapter + 1) + '-0');
+  const continueButton = document.querySelector<HTMLButtonElement>('#results-continue');
+  if (continueButton) continueButton.dataset.next = selectedMission < chapters[selectedChapter].missions.length - 1 ? 'missions-screen' : 'world-screen';
   document.querySelector('#result-title')!.textContent = chapters[selectedChapter].missions[selectedMission][0].toUpperCase();
   showScreen('results-screen');
 });
@@ -375,6 +386,16 @@ document.querySelectorAll<HTMLButtonElement>('[data-move]').forEach(button => {
 });
 
 renderMissions();
-document.querySelector('#results-screen [data-screen="missions-screen"]')?.addEventListener('click', renderMissions);
+document.querySelector('#results-continue')?.addEventListener('click', () => {
+  const nextScreen = document.querySelector<HTMLButtonElement>('#results-continue')?.dataset.next;
+  if (nextScreen === 'missions-screen') renderMissions();
+  else if (nextScreen === 'world-screen') {
+    selectedChapter = Math.min(selectedChapter + 1, chapters.length - 1);
+    document.querySelector('#region-kicker')!.textContent = 'CHAPTER ' + String(selectedChapter).padStart(2,'0');
+    document.querySelector('#region-title')!.textContent = chapters[selectedChapter].title;
+    document.querySelectorAll('.region-node').forEach((node, index) => node.classList.toggle('selected', index === selectedChapter));
+  }
+  showScreen(nextScreen || 'world-screen');
+});
 showScreen('home-screen');
 setStatus('');
