@@ -309,7 +309,7 @@ function update(dt: number) {
     const desired = target.clone().add(new THREE.Vector3(Math.sin(yaw) * 8, 4 + pitch * 5, Math.cos(yaw) * 8));
     camera.position.lerp(desired, 1 - Math.pow(.001, dt)); camera.lookAt(target); return;
   }
-  ground.visible = false;
+  ground.visible = true;
   const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   const right = new THREE.Vector3(forward.z, 0, -forward.x);
   const input = new THREE.Vector3();
@@ -386,7 +386,7 @@ async function initializePhysics() {
   await RAPIER.init();
   physicsWorld = new RAPIER.World({ x: 0, y: -18, z: 0 });
   physicsWorld.timestep = 1 / 60;
-  const floorBody = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0, -8.5, 0));
+  const floorBody = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0, -0.5, 0));
   physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(150, .5, 150), floorBody);
   playerBody = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0, PLAYER_BODY_OFFSET, 5).setLinearDamping(.18).setAngularDamping(1).setCcdEnabled(true).lockRotations());
   physicsWorld.createCollider(RAPIER.ColliderDesc.capsule(.58, .36).setFriction(.8).setRestitution(0), playerBody);
