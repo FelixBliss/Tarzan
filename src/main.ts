@@ -65,10 +65,10 @@ platform.receiveShadow = true;
 scene.add(platform);
 
 const anchors = [
-  new THREE.Vector3(-7, 12, -5),
-  new THREE.Vector3(0, 14, -13),
-  new THREE.Vector3(8, 12, -8),
-  new THREE.Vector3(10, 10, 7)
+  new THREE.Vector3(0, 6, 1),
+  new THREE.Vector3(-7, 9, -5),
+  new THREE.Vector3(0, 10, -13),
+  new THREE.Vector3(8, 9, -8)
 ];
 const vines: THREE.Line[] = [];
 anchors.forEach((anchor, i) => {
