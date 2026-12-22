@@ -247,8 +247,8 @@ window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 document.querySelector('#jump')?.addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
 document.querySelector('#grab')?.addEventListener('pointerdown', e => { e.preventDefault(); grabOrRelease(); });
 document.querySelector('#climb')?.addEventListener('pointerdown', e => { e.preventDefault(); climb(); });
-document.querySelector('#duck')?.addEventListener('pointerdown', e => { e.preventDefault(); duckHeld = true; });
-for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) document.querySelector('#duck')?.addEventListener(eventName, () => { duckHeld = false; });
+document.querySelector('#slide')?.addEventListener('pointerdown', e => { e.preventDefault(); duckHeld = true; });
+for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) document.querySelector('#slide')?.addEventListener(eventName, () => { duckHeld = false; });
 document.querySelectorAll<HTMLButtonElement>('[data-move]').forEach(button => {
   const direction = button.dataset.move as keyof typeof move;
   button.addEventListener('pointerdown', e => { e.preventDefault(); move[direction] = true; button.setPointerCapture(e.pointerId); });
