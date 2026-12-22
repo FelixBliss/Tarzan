@@ -162,7 +162,6 @@ const velocity = new THREE.Vector3();
 let swinging = false;
 let ropeLength = 0;
 const anchor = new THREE.Vector3();
-const swingDirection = new THREE.Vector3(0, 0, -1);
 let swingSpeed = 0;
 let activeVine = -1;
 let yaw = 0;
@@ -305,7 +304,8 @@ function update(dt: number) {
   }
   if (input.lengthSq() > .05 && !swinging) player.rotation.y = Math.atan2(input.x, input.z);
   collisionCooldown = Math.max(0, collisionCooldown - dt); combatTimer = Math.max(0, combatTimer - dt);
-  if (player.position.z < checkpointZ - 8) checkpointZ = Math.max(-70, Math.floor(player.position.z / 30) * 30);
+  if (player.position.z < -30) checkpointZ = -30;
+  if (player.position.z < -60) checkpointZ = -60;
   for (const enemy of enemies) {
     const distance = enemy.group.position.distanceTo(player.position);
     if (distance < 9) { enemy.group.position.x = THREE.MathUtils.damp(enemy.group.position.x, player.position.x, 1.5, dt); enemy.group.position.z = THREE.MathUtils.damp(enemy.group.position.z, player.position.z - 1.8, 1.2, dt); }
@@ -504,7 +504,7 @@ function buildMissionCourse() {
   } else if (selectedChapter === 4) {
     const caveRock = material(0x484b45);
     for (let z = -8; z >= -76; z -= 12) {
-      for (const x of [-2.9, 2.9]) { const wall = new THREE.Mesh(new THREE.DodecahedronGeometry(2.1, 1), caveRock); wall.position.set(x, 1.6, z); wall.scale.set(1, 1.8, 3.2); missionCourse.add(wall); }
+      for (const x of [-4.5, 4.5]) { const wall = new THREE.Mesh(new THREE.DodecahedronGeometry(2.1, 1), caveRock); wall.position.set(x, 1.6, z); wall.scale.set(1, 1.8, 3.2); missionCourse.add(wall); }
       const roof = new THREE.Mesh(new THREE.DodecahedronGeometry(3.1, 1), caveRock); roof.position.set(0, 4.4, z); roof.scale.set(1.2, .65, 3.2); missionCourse.add(roof);
       if (z % 24 === -8) { const spike = new THREE.Mesh(new THREE.ConeGeometry(.42, 1.6, 7), material(0x777a70)); spike.position.set(-.9, 2.9, z - 4); missionCourse.add(spike); }
     }
@@ -643,11 +643,11 @@ document.querySelector('#power-action')?.addEventListener('click', () => {
       setStatus('Guard defeated');
     } else setStatus('Hit landed — strike again');
   } else if (swinging) {
-    swingSpeed = Math.min(17, swingSpeed + 3.5);
+    if (playerBody) playerBody.applyImpulse({ x: 0, y: 0.8, z: -2.8 }, true);
     setStatus('Power swing');
   } else {
-    velocity.y = Math.max(velocity.y, 8.5);
-    velocity.z -= 2.5;
+    if (playerBody) { const v = playerBody.linvel(); playerBody.setLinvel({ x: v.x, y: Math.max(v.y, 8.5), z: v.z - 2.5 }, true); }
+    else { velocity.y = Math.max(velocity.y, 8.5); velocity.z -= 2.5; }
     setStatus('Power leap');
   }
 });
