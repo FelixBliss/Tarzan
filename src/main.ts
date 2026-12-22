@@ -79,7 +79,7 @@ const anchors = [
   new THREE.Vector3(8, 9, -8)
 ];
 const vines: THREE.Line[] = [];
-anchors.forEach((anchor, i) => {
+anchors.forEach(anchor => {
   const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([anchor.clone().add(new THREE.Vector3(0, 5, 0)), anchor]), vineMat);
   scene.add(line); vines.push(line);
   const knot = new THREE.Mesh(new THREE.SphereGeometry(.17, 8, 8), material(0xc5a66b));
