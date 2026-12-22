@@ -164,7 +164,8 @@ function setStatus(message: string) { if (statusEl) statusEl.textContent = messa
 function setHeroAnimation(state: string) {
   const mixer = heroMixer.current;
   if (!mixer || heroMixer.active === state) return;
-  const key = Object.keys(heroMixer.actions).find(name => name.includes(state));
+  const aliases: Record<string, string[]> = { run: ['run', 'walk'], swing: ['swing', 'grab', 'idle'], jump: ['jump'], fall: ['fall'], idle: ['idle'] };
+  const key = Object.keys(heroMixer.actions).find(name => (aliases[state] || [state]).some(alias => name.includes(alias)));
   if (!key) return;
   const next = heroMixer.actions[key];
   const previous = heroMixer.actions[heroMixer.active];
@@ -289,6 +290,7 @@ function update(dt: number) {
   }
   const moving = input.lengthSq() > .05 && !swinging;
   setHeroAnimation(swinging ? 'swing' : player.position.y > .25 ? (velocity.y > 0 ? 'jump' : 'fall') : moving ? 'run' : 'idle');
+  ground.visible = currentScreenId !== 'gameplay-screen';
   const target = player.position.clone().add(new THREE.Vector3(currentScreenId === 'home-screen' ? 2.4 : 0, 2, 0));
   const desired = target.clone().add(new THREE.Vector3(Math.sin(yaw) * 8, 4 + pitch * 5, Math.cos(yaw) * 8));
   camera.position.lerp(desired, 1 - Math.pow(.001, dt));
@@ -359,24 +361,34 @@ let earnedStars = 0;
 let missionReward = 0;
 const unlockedMissions = new Set<string>(['0-0']);
 function buildMissionCourse() {
+  missionCourse.traverse(object => {
+    if (object instanceof THREE.Mesh) {
+      object.geometry.dispose();
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      materials.forEach(item => item.dispose());
+    }
+  });
   missionCourse.clear();
   hazardZones.length = 0;
   goalZ = -78;
   checkpointZ = 5;
-  const deckMaterial = material(0x75502d);
+  const deckColors = [0x75502d, 0x66502c, 0x5d4930, 0x6b5635, 0x62503a, 0x75502d];
+  const deckMaterial = material(deckColors[selectedChapter]);
   const ropeMaterial = material(0x4b3522);
+  const obstacleTypes: HazardZone['kind'][] = ['log', 'rock', 'gap', 'thorns'];
+  const gapCenters = Array.from({ length: 6 }, (_, i) => ({ z: -10 - i * 11, kind: obstacleTypes[(selectedChapter * 2 + selectedMission + i) % obstacleTypes.length] })).filter(item => item.kind === 'gap');
   for (let z = -4; z >= -76; z -= 8) {
+    if (gapCenters.some(gap => Math.abs(gap.z - z) < 4.1)) continue;
     const deck = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.22, 7.8), deckMaterial);
-    deck.position.set(0, -0.12, z);
+    deck.position.set(0, 0.1, z);
     deck.receiveShadow = true;
     missionCourse.add(deck);
     for (let x = -1.7; x <= 1.7; x += 3.4) {
       const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 7.8), ropeMaterial);
-      rail.position.set(x, 0.18, z);
+      rail.position.set(x, 0.4, z);
       missionCourse.add(rail);
     }
   }
-  const obstacleTypes: HazardZone['kind'][] = ['log', 'rock', 'gap', 'thorns'];
   for (let i = 0; i < 6; i++) {
     const z = -10 - i * 11;
     const kind = obstacleTypes[(selectedChapter * 2 + selectedMission + i) % obstacleTypes.length];
