@@ -45,27 +45,50 @@ const leafMats = [material(0x245b32), material(0x34713b), material(0x477e3e)];
 const vineMat = new THREE.LineBasicMaterial({ color: 0xb99a60 });
 const platformMat = material(0x87623b);
 
+const fernMat = material(0x276b38);
+const grassMats = [material(0x376f32), material(0x56833b), material(0x244f2b)];
+const mossMat = material(0x6b8738);
+const barkMat = material(0x4b3020);
 function addTree(x: number, z: number, scale = 1) {
-  const group = new THREE.Group();
-  group.position.set(x, 0, z);
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.38 * scale, .72 * scale, 8 * scale, 7), trunkMat);
-  trunk.position.y = 4 * scale;
-  trunk.castShadow = true;
-  group.add(trunk);
-  for (let i = 0; i < 5; i++) {
-    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry((2.3 + Math.random()) * scale, 1), leafMats[i % 3]);
-    crown.position.set((Math.random() - .5) * 2.8 * scale, (7 + Math.random() * 2.4) * scale, (Math.random() - .5) * 2.8 * scale);
-    crown.castShadow = true;
-    group.add(crown);
+  const group = new THREE.Group(); group.position.set(x, 0, z);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.34*scale,.72*scale,10*scale,10), trunkMat);
+  trunk.position.y=5*scale; trunk.castShadow=true; group.add(trunk);
+  for(let b=0;b<5;b++){
+    const branch=new THREE.Mesh(new THREE.CylinderGeometry(.09*scale,.2*scale,3.8*scale,7),barkMat);
+    branch.position.set(Math.cos(b*1.25)*1.25*scale,(5.8+b*.55)*scale,Math.sin(b*1.25)*1.25*scale);
+    branch.rotation.z=-.75+Math.sin(b)*.18; branch.rotation.y=b*1.25; group.add(branch);
   }
+  for(let layer=0;layer<4;layer++){
+    const radius=(2.5-layer*.25)*scale, y=(7.2+layer*1.1)*scale;
+    for(let j=0;j<7;j++){
+      const leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(radius*(.65+Math.random()*.18),1),leafMats[(j+layer)%3]);
+      leaf.scale.set(1.35,.58,1.05); leaf.position.set(Math.cos(j*Math.PI/3.5)*radius*.62,y+Math.sin(j*2.1)*.4*scale,Math.sin(j*Math.PI/3.5)*radius*.62);
+      leaf.rotation.y=j*.7; leaf.castShadow=true; group.add(leaf);
+    }
+  }
+  const roots=6;
+  for(let r=0;r<roots;r++){const rootMesh=new THREE.Mesh(new THREE.CylinderGeometry(.05*scale,.28*scale,2.3*scale,6),barkMat);rootMesh.position.set(Math.cos(r*Math.PI/3)*.8*scale,.28*scale,Math.sin(r*Math.PI/3)*.8*scale);rootMesh.rotation.z=Math.cos(r*Math.PI/3)*.9;rootMesh.rotation.x=Math.sin(r*Math.PI/3)*.9;group.add(rootMesh);}
   scene.add(group);
 }
-for (let i = 0; i < 38; i++) {
-  const angle = i / 38 * Math.PI * 2;
-  const radius = 17 + Math.random() * 25;
-  addTree(Math.cos(angle) * radius, Math.sin(angle) * radius, .7 + Math.random() * .8);
+function addFern(x:number,z:number,s=1){
+ const fern=new THREE.Group(); fern.position.set(x,.04,z);
+ for(let f=0;f<9;f++){const a=f*Math.PI*2/9, len=(1.1+Math.sin(f*3)*.25)*s;
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018*s,.035*s,len,5),fernMat);stem.position.set(Math.cos(a)*len*.42,len*.34,Math.sin(a)*len*.42);stem.rotation.z=-Math.cos(a)*.65;stem.rotation.x=Math.sin(a)*.65;fern.add(stem);
+  for(let k=1;k<=5;k++){const t=k/6;const leaflet=new THREE.Mesh(new THREE.ConeGeometry(.16*s*(1-t*.5),.52*s*(1-t*.45),5),grassMats[f%3]);leaflet.position.set(Math.cos(a)*len*t,.18*s+len*t*.55,Math.sin(a)*len*t);leaflet.rotation.z=-Math.cos(a)*.8;leaflet.rotation.x=Math.sin(a)*.8;fern.add(leaflet);}
+ } scene.add(fern);
 }
-addTree(-7, -5, 1.45); addTree(8, -8, 1.3); addTree(10, 7, 1.15); addTree(-11, 9, 1.25);
+function addGroundCover(x:number,z:number){
+ const patch=new THREE.Group();patch.position.set(x,0,z);
+ for(let i=0;i<16;i++){const h=.25+Math.random()*.55;const blade=new THREE.Mesh(new THREE.ConeGeometry(.09,h,4),grassMats[i%3]);blade.position.set((Math.random()-.5)*1.8,h/2,(Math.random()-.5)*1.8);blade.rotation.z=(Math.random()-.5)*.35;patch.add(blade);}
+ const moss=new THREE.Mesh(new THREE.SphereGeometry(.42,7,5),mossMat);moss.scale.set(1.8,.22,1.2);moss.position.y=.08;patch.add(moss);scene.add(patch);
+}
+for(let i=0;i<76;i++){
+ const z=8-(i%19)*5.1, side=i%2?1:-1, x=side*(6+Math.random()*12);
+ addTree(x,z,.75+Math.random()*.85);
+ if(i%2===0)addFern(side*(3.1+Math.random()*2),z-1,.8+Math.random()*.7);
+ addGroundCover(side*(2.8+Math.random()*2),z+.8);
+}
+for(let i=0;i<42;i++){const z=8-Math.random()*92;addFern((Math.random()-.5)*10,z,.55+Math.random()*.65);}
 
 const platform = new THREE.Mesh(new THREE.BoxGeometry(5, .45, 3), platformMat);
 platform.position.set(0, 6, -13);
@@ -257,13 +280,25 @@ document.querySelectorAll<HTMLButtonElement>('[data-move]').forEach(button => {
   button.addEventListener('pointercancel', release);
   button.addEventListener('lostpointercapture', release);
 });
-renderer.domElement.addEventListener('pointerdown', e => { pointerDown = true; lastPointer.set(e.clientX, e.clientY); });
-window.addEventListener('pointerup', () => { pointerDown = false; });
+let gestureStart = new THREE.Vector2();
+let gestureMoved = false;
+renderer.domElement.addEventListener('pointerdown', e => { pointerDown=true; gestureMoved=false; gestureStart.set(e.clientX,e.clientY); lastPointer.set(e.clientX,e.clientY); });
+window.addEventListener('pointerup', e => {
+ if(!pointerDown)return; pointerDown=false;
+ const dx=e.clientX-gestureStart.x, dy=e.clientY-gestureStart.y;
+ if(Math.max(Math.abs(dx),Math.abs(dy))<28)return;
+ if(Math.abs(dx)>Math.abs(dy)){
+   const strafe=THREE.MathUtils.clamp(dx/110,-1,1);
+   if(playerBody && missionActive){const v=playerBody.linvel();playerBody.setLinvel({x:v.x+strafe*5.2,y:v.y,z:v.z},true);}
+   yaw=THREE.MathUtils.clamp(yaw-strafe*.16,-.55,.55);
+ } else if(dy<0){jump();}
+ else {duckHeld=true; window.setTimeout(()=>duckHeld=false,650);}
+});
 window.addEventListener('pointermove', e => {
-  if (!pointerDown) return;
-  yaw -= (e.clientX - lastPointer.x) * .004;
-  pitch = THREE.MathUtils.clamp(pitch + (e.clientY - lastPointer.y) * .002, -.25, .65);
-  lastPointer.set(e.clientX, e.clientY);
+ if(!pointerDown)return;
+ const dx=e.clientX-lastPointer.x;
+ yaw=THREE.MathUtils.clamp(yaw-dx*.0018,-.65,.65);
+ lastPointer.set(e.clientX,e.clientY);
 });
 
 function update(dt: number) {
@@ -278,7 +313,7 @@ function update(dt: number) {
   const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   const right = new THREE.Vector3(forward.z, 0, -forward.x);
   const input = new THREE.Vector3();
-  if (keys.has('w') || keys.has('arrowup') || move.forward) input.add(forward);
+  input.add(forward); // mobile adventure auto-run; gestures steer the hero
   if (keys.has('s') || keys.has('arrowdown') || move.back) input.sub(forward);
   if (keys.has('a') || keys.has('arrowleft') || move.left) input.sub(right);
   if (keys.has('d') || keys.has('arrowright') || move.right) input.add(right);
