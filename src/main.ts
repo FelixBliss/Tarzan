@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import RAPIER from '@dimforge/rapier3d-compat';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 
@@ -81,8 +82,16 @@ const anchors = [
 const vines: THREE.Line[] = [];
 const missionCourse = new THREE.Group();
 scene.add(missionCourse);
-type HazardZone = { kind: 'log' | 'rock' | 'gap' | 'thorns'; x: number; z: number; width: number; depth: number };
+type HazardZone = { kind: 'log' | 'rock' | 'gap' | 'thorns' | 'branch-under' | 'branch-over'; x: number; z: number; width: number; depth: number };
 const hazardZones: HazardZone[] = [];
+const climbPoints: THREE.Vector3[] = [];
+let physicsWorld: RAPIER.World | null = null;
+let playerBody: RAPIER.RigidBody | null = null;
+let swingAnchorBody: RAPIER.RigidBody | null = null;
+let swingJoint: RAPIER.ImpulseJoint | null = null;
+const courseBodies: RAPIER.RigidBody[] = [];
+const PLAYER_BODY_OFFSET = 0.96;
+let duckHeld = false;
 const enemies: { group: THREE.Group; health: number }[] = [];
 let combatTimer = 0;
 let goalZ = -78;
@@ -163,6 +172,18 @@ let lastPointer = new THREE.Vector2();
 let lastTime = performance.now();
 
 function setStatus(message: string) { if (statusEl) statusEl.textContent = message; }
+function addCourseBox(x: number, y: number, z: number, hx: number, hy: number, hz: number) {
+  if (!physicsWorld) return;
+  const body = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, y, z));
+  physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setFriction(0.85), body);
+  courseBodies.push(body);
+}
+function clearSwingJoint() {
+  if (physicsWorld && swingJoint) physicsWorld.removeImpulseJoint(swingJoint, true);
+  if (physicsWorld && swingAnchorBody) physicsWorld.removeRigidBody(swingAnchorBody);
+  swingJoint = null;
+  swingAnchorBody = null;
+}
 function setHeroAnimation(state: string) {
   const mixer = heroMixer.current;
   if (!mixer || heroMixer.active === state) return;
@@ -177,34 +198,46 @@ function setHeroAnimation(state: string) {
 }
 function grabOrRelease() {
   if (swinging) {
-    swinging = false;
-    velocity.copy(swingDirection).multiplyScalar(swingSpeed);
-    velocity.y += 1.2;
-    activeVine = -1;
+    clearSwingJoint();
+    if (playerBody) {
+      const v = playerBody.linvel();
+      playerBody.setLinvel({ x: v.x, y: v.y + 1.5, z: v.z }, true);
+      velocity.set(v.x, v.y + 1.5, v.z);
+    }
+    swinging = false; activeVine = -1;
     setStatus('Released — momentum carried forward!');
     if (hintEl) hintEl.textContent = 'Move through the air and grab another vine';
     return;
   }
-  let best = -1;
-  let nearest = 8;
-  anchors.forEach((a, i) => {
-    const distance = player.position.distanceTo(a);
-    if (distance < nearest && a.y > player.position.y + .8) { nearest = distance; best = i; }
-  });
-  if (best < 0) { setStatus('Move closer to a hanging vine to grab it'); return; }
-  activeVine = best;
-  anchor.copy(anchors[best]);
-  ropeLength = Math.max(2.2, player.position.distanceTo(anchor));
-  const radial = player.position.clone().sub(anchor).normalize();
-  swingDirection.set(-radial.z, 0, radial.x).normalize();
-  swingSpeed = Math.max(2.5, velocity.length() * .65);
+  const hand = player.position.clone().add(new THREE.Vector3(0, 1.3, 0));
+  let best = -1, nearest = 8;
+  anchors.forEach((a, i) => { const distance = hand.distanceTo(a); if (distance < nearest && a.y > player.position.y + 1.1) { nearest = distance; best = i; } });
+  if (best < 0 || !physicsWorld || !playerBody) { setStatus('Move closer to a hanging vine to grab it'); return; }
+  activeVine = best; anchor.copy(anchors[best]);
+  const attachment = player.position.clone().add(new THREE.Vector3(0, 1.3, 0));
+  ropeLength = Math.max(2.2, attachment.distanceTo(anchor));
+  clearSwingJoint();
+  swingAnchorBody = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(anchor.x, anchor.y, anchor.z));
+  swingJoint = physicsWorld.createImpulseJoint(RAPIER.JointData.rope(ropeLength, { x: 0, y: 0, z: 0 }, { x: 0, y: 0.34, z: 0 }), swingAnchorBody, playerBody, true);
   swinging = true;
-  setStatus('Vine caught — build momentum, then release!');
-  if (hintEl) hintEl.textContent = 'Use movement controls to steer your swing';
+  setStatus('Vine caught — pump to build speed, then release!');
+  if (hintEl) hintEl.textContent = 'Steer with movement controls; GRAB releases the vine';
 }
+
 function jump() {
   if (swinging) { grabOrRelease(); return; }
-  if (player.position.y < .12) { velocity.y = 7.2; setStatus('Jump!'); }
+  if (player.position.y < .35) {
+    if (playerBody) { const v = playerBody.linvel(); playerBody.setLinvel({ x: v.x, y: 7.4, z: v.z }, true); }
+    else velocity.y = 7.4;
+    setStatus('Jump!');
+  }
+}
+function climb() {
+  const point = climbPoints.find(p => p.distanceTo(player.position) < 3.8);
+  if (!point || !playerBody) { setStatus('Move close to a climbable branch'); return; }
+  const v = playerBody.linvel();
+  playerBody.setLinvel({ x: THREE.MathUtils.clamp((point.x - player.position.x) * 2.2, -4, 4), y: Math.max(v.y, 6.2), z: v.z }, true);
+  setStatus('Climbing onto the branch');
 }
 window.addEventListener('keydown', e => {
   keys.add(e.key.toLowerCase());
@@ -214,6 +247,9 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 document.querySelector('#jump')?.addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
 document.querySelector('#grab')?.addEventListener('pointerdown', e => { e.preventDefault(); grabOrRelease(); });
+document.querySelector('#climb')?.addEventListener('pointerdown', e => { e.preventDefault(); climb(); });
+document.querySelector('#duck')?.addEventListener('pointerdown', e => { e.preventDefault(); duckHeld = true; });
+for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) document.querySelector('#duck')?.addEventListener(eventName, () => { duckHeld = false; });
 document.querySelectorAll<HTMLButtonElement>('[data-move]').forEach(button => {
   const direction = button.dataset.move as keyof typeof move;
   button.addEventListener('pointerdown', e => { e.preventDefault(); move[direction] = true; button.setPointerCapture(e.pointerId); });
@@ -233,6 +269,13 @@ window.addEventListener('pointermove', e => {
 
 function update(dt: number) {
   heroMixer.current?.update(dt);
+  if (currentScreenId !== 'gameplay-screen' || !missionActive) {
+    ground.visible = true;
+    const target = player.position.clone().add(new THREE.Vector3(currentScreenId === 'home-screen' ? 2.4 : 0, 2, 0));
+    const desired = target.clone().add(new THREE.Vector3(Math.sin(yaw) * 8, 4 + pitch * 5, Math.cos(yaw) * 8));
+    camera.position.lerp(desired, 1 - Math.pow(.001, dt)); camera.lookAt(target); return;
+  }
+  ground.visible = false;
   const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   const right = new THREE.Vector3(forward.z, 0, -forward.x);
   const input = new THREE.Vector3();
@@ -241,87 +284,83 @@ function update(dt: number) {
   if (keys.has('a') || keys.has('arrowleft') || move.left) input.sub(right);
   if (keys.has('d') || keys.has('arrowright') || move.right) input.add(right);
   if (input.lengthSq() > 0) input.normalize();
-
-  if (swinging) {
-    const radial = player.position.clone().sub(anchor).normalize();
-    const tangent = input.clone().addScaledVector(swingDirection, .8);
-    tangent.add(new THREE.Vector3(0, -9.81 * dt, 0));
-    tangent.addScaledVector(radial, -tangent.dot(radial));
-    swingDirection.addScaledVector(tangent, dt).normalize();
-    swingSpeed = THREE.MathUtils.clamp(swingSpeed + input.dot(swingDirection) * dt * 2.4, 0, 15);
-    player.position.copy(anchor).addScaledVector(swingDirection, ropeLength);
-    velocity.copy(swingDirection).multiplyScalar(swingSpeed);
-    player.rotation.y = Math.atan2(velocity.x, velocity.z);
-    if (activeVine >= 0) vines[activeVine].geometry.setFromPoints([anchor.clone(), player.position.clone()]);
+  const crouching = duckHeld || keys.has('c');
+  player.scale.y = crouching ? 0.72 : 1;
+  if (physicsWorld && playerBody) {
+    if (swinging && swingJoint) {
+      if (input.lengthSq() > 0) playerBody.applyImpulse({ x: input.x * dt * 11, y: 0, z: input.z * dt * 11 }, true);
+    } else {
+      const v = playerBody.linvel();
+      const damping = input.lengthSq() > 0 ? 1 : .82;
+      playerBody.setLinvel({ x: input.x * 7.2 + v.x * (1 - damping), y: v.y, z: input.z * 7.2 + v.z * (1 - damping) }, true);
+    }
+    physicsWorld.timestep = dt; physicsWorld.step();
+    const p = playerBody.translation(); player.position.set(p.x, p.y - PLAYER_BODY_OFFSET, p.z);
+    const v = playerBody.linvel(); velocity.set(v.x, v.y, v.z);
+    if (swinging && activeVine >= 0) { swingSpeed = Math.hypot(v.x, v.y, v.z); vines[activeVine].geometry.setFromPoints([anchor.clone(), player.position.clone().add(new THREE.Vector3(0, 1.3, 0))]); }
   } else {
-    velocity.x += input.x * 17 * dt;
-    velocity.z += input.z * 17 * dt;
-    velocity.x *= Math.pow(.08, dt);
-    velocity.z *= Math.pow(.08, dt);
-    velocity.y -= 18 * dt;
+    velocity.x = input.x * 7.2; velocity.z = input.z * 7.2; velocity.y -= 18 * dt;
     player.position.addScaledVector(velocity, dt);
-    const floorHeight = missionActive && currentScreenId === 'gameplay-screen' ? 0.22 : 0;
-    if (player.position.y < floorHeight) { player.position.y = floorHeight; velocity.y = 0; }
-    if (input.lengthSq() > .05) player.rotation.y = Math.atan2(input.x, input.z);
+    if (player.position.y < 0) { player.position.y = 0; velocity.y = 0; }
   }
-  if (missionActive && currentScreenId === 'gameplay-screen') {
-    collisionCooldown = Math.max(0, collisionCooldown - dt);
-    combatTimer = Math.max(0, combatTimer - dt);
-    if (player.position.z < -38) checkpointZ = -38;
-    for (const enemy of enemies) {
-      const distance = enemy.group.position.distanceTo(player.position);
-      if (distance < 9) {
-        enemy.group.position.x = THREE.MathUtils.damp(enemy.group.position.x, player.position.x, 1.5, dt);
-        enemy.group.position.z = THREE.MathUtils.damp(enemy.group.position.z, player.position.z - 1.8, 1.2, dt);
-      }
-      if (distance < 1.2 && collisionCooldown === 0) {
-        missionHits += 1;
-        collisionCooldown = 1.1;
-        player.position.set(0, 0.22, checkpointZ);
-        velocity.set(0, 0, 0);
-        setStatus('Guard strike — return to the checkpoint');
-      }
+  if (input.lengthSq() > .05 && !swinging) player.rotation.y = Math.atan2(input.x, input.z);
+  collisionCooldown = Math.max(0, collisionCooldown - dt); combatTimer = Math.max(0, combatTimer - dt);
+  if (player.position.z < checkpointZ - 8) checkpointZ = Math.max(-70, Math.floor(player.position.z / 30) * 30);
+  for (const enemy of enemies) {
+    const distance = enemy.group.position.distanceTo(player.position);
+    if (distance < 9) { enemy.group.position.x = THREE.MathUtils.damp(enemy.group.position.x, player.position.x, 1.5, dt); enemy.group.position.z = THREE.MathUtils.damp(enemy.group.position.z, player.position.z - 1.8, 1.2, dt); }
+    if (distance < 1.2 && collisionCooldown === 0) {
+      missionHits++; collisionCooldown = 1.1; player.position.set(0, 0, checkpointZ);
+      if (playerBody) { playerBody.setTranslation({ x: 0, y: PLAYER_BODY_OFFSET, z: checkpointZ }, true); playerBody.setLinvel({ x: 0, y: 0, z: 0 }, true); }
+      setStatus('Guard strike — return to the checkpoint');
     }
-    if (collisionCooldown === 0) {
-      const hit = hazardZones.find(zone => {
-        const dx = Math.abs(player.position.x - zone.x);
-        const dz = Math.abs(player.position.z - zone.z);
-        if (zone.kind === 'gap') return dx < zone.width * 0.5 && dz < zone.depth * 0.5 && player.position.y < 0.85;
-        if (zone.kind === 'log') return dx < zone.width * 0.5 && dz < 0.75 && player.position.y < 1.55;
-        if (zone.kind === 'rock') return dx < zone.width * 0.5 && dz < zone.depth * 0.5 && player.position.y < 1.35;
-        return dx < zone.width * 0.5 && dz < zone.depth * 0.5 && player.position.y < 1.25;
-      });
-      if (hit) {
-        missionHits += 1;
-        collisionCooldown = 1.1;
-        player.position.set(0, 0, checkpointZ);
-        velocity.set(0, 0, 0);
-        swinging = false;
-        activeVine = -1;
-        setStatus('Obstacle hit — back to the trail checkpoint');
-      }
-    }
-    const remaining = Math.max(0, Math.ceil(Math.abs(player.position.z - goalZ)));
-    const objective = document.querySelector('#game-objective');
-    if (objective) objective.textContent = remaining > 0 ? `REACH THE GOAL · ${remaining} M` : 'GOAL REACHED';
-    if (player.position.z <= goalZ) completeMission();
   }
+  if (collisionCooldown === 0) {
+    const hit = hazardZones.find(zone => {
+      const dx = Math.abs(player.position.x - zone.x), dz = Math.abs(player.position.z - zone.z);
+      if (zone.kind === 'gap') return dx < zone.width * .5 && dz < zone.depth * .5 && player.position.y < .85;
+      if (zone.kind === 'log' || zone.kind === 'branch-over') return dx < zone.width * .5 && dz < .8 && player.position.y < 1.55;
+      if (zone.kind === 'branch-under') return !crouching && dx < zone.width * .5 && dz < zone.depth * .5 && player.position.y < 2.1;
+      if (zone.kind === 'rock') return dx < zone.width * .5 && dz < zone.depth * .5 && player.position.y < 1.35;
+      return dx < zone.width * .5 && dz < zone.depth * .5 && player.position.y < 1.25;
+    });
+    if (hit) {
+      missionHits++; collisionCooldown = 1.1; player.position.set(0, 0, checkpointZ);
+      if (playerBody) { playerBody.setTranslation({ x: 0, y: PLAYER_BODY_OFFSET, z: checkpointZ }, true); playerBody.setLinvel({ x: 0, y: 0, z: 0 }, true); }
+      velocity.set(0, 0, 0); swinging = false; activeVine = -1; clearSwingJoint();
+      setStatus(hit.kind === 'branch-under' ? 'Duck beneath low branches' : 'Obstacle hit — back to the trail checkpoint');
+    }
+  }
+  if (player.position.y < -5) {
+    missionHits++; player.position.set(0, 0, checkpointZ);
+    if (playerBody) { playerBody.setTranslation({ x: 0, y: PLAYER_BODY_OFFSET, z: checkpointZ }, true); playerBody.setLinvel({ x: 0, y: 0, z: 0 }, true); }
+  }
+  const remaining = Math.max(0, Math.ceil(Math.abs(player.position.z - goalZ)));
+  const objective = document.querySelector('#game-objective');
+  if (objective) objective.textContent = remaining > 0 ? 'REACH THE GOAL · ' + remaining + ' M' : 'GOAL REACHED';
+  if (player.position.z <= goalZ) completeMission();
   const moving = input.lengthSq() > .05 && !swinging;
   setHeroAnimation(combatTimer > 0 ? 'punch' : swinging ? 'swing' : player.position.y > .45 ? (velocity.y > 0 ? 'jump' : 'fall') : moving ? 'run' : 'idle');
-  ground.visible = currentScreenId !== 'gameplay-screen';
-  const target = player.position.clone().add(new THREE.Vector3(currentScreenId === 'home-screen' ? 2.4 : 0, 2, 0));
+  const target = player.position.clone().add(new THREE.Vector3(0, 2, 0));
   const desired = target.clone().add(new THREE.Vector3(Math.sin(yaw) * 8, 4 + pitch * 5, Math.cos(yaw) * 8));
-  camera.position.lerp(desired, 1 - Math.pow(.001, dt));
-  camera.lookAt(target);
+  camera.position.lerp(desired, 1 - Math.pow(.001, dt)); camera.lookAt(target);
+}
+
+async function initializePhysics() {
+  await RAPIER.init();
+  physicsWorld = new RAPIER.World({ x: 0, y: -18, z: 0 });
+  physicsWorld.timestep = 1 / 60;
+  const floorBody = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0, -8.5, 0));
+  physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(150, .5, 150), floorBody);
+  playerBody = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0, PLAYER_BODY_OFFSET, 5).setLinearDamping(.18).setAngularDamping(1).setCcdEnabled(true).lockRotations());
+  physicsWorld.createCollider(RAPIER.ColliderDesc.capsule(.58, .36).setFriction(.8).setRestitution(0), playerBody);
 }
 function animate(now: number) {
   requestAnimationFrame(animate);
-  const dt = Math.min((now - lastTime) / 1000, .033);
-  lastTime = now;
-  update(dt);
-  renderer.render(scene, camera);
+  const dt = Math.min((now - lastTime) / 1000, .033); lastTime = now;
+  update(dt); renderer.render(scene, camera);
 }
-requestAnimationFrame(animate);
+void initializePhysics().catch(() => setStatus('Physics fallback active')).finally(() => requestAnimationFrame(animate));
 window.addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
@@ -379,6 +418,8 @@ let earnedStars = 0;
 let missionReward = 0;
 const unlockedMissions = new Set<string>(['0-0']);
 function buildMissionCourse() {
+  if (physicsWorld) { for (const body of courseBodies) physicsWorld.removeRigidBody(body); }
+  courseBodies.length = 0; climbPoints.length = 0; clearSwingJoint();
   missionCourse.traverse(object => {
     if (object instanceof THREE.Mesh) {
       object.geometry.dispose();
@@ -394,7 +435,7 @@ function buildMissionCourse() {
   const deckColors = [0x75502d, 0x66502c, 0x5d4930, 0x6b5635, 0x62503a, 0x75502d];
   const deckMaterial = material(deckColors[selectedChapter]);
   const ropeMaterial = material(0x4b3522);
-  const obstacleTypes: HazardZone['kind'][] = ['log', 'rock', 'gap', 'thorns'];
+  const obstacleTypes: HazardZone['kind'][] = ['log', 'rock', 'gap', 'thorns', 'branch-under', 'branch-over'];
   const gapCenters = Array.from({ length: 6 }, (_, i) => ({ z: -10 - i * 11, kind: obstacleTypes[(selectedChapter * 2 + selectedMission + i) % obstacleTypes.length] })).filter(item => item.kind === 'gap');
   for (let z = -4; z >= -76; z -= 8) {
     if (gapCenters.some(gap => Math.abs(gap.z - z) < 4.1)) continue;
@@ -402,6 +443,7 @@ function buildMissionCourse() {
     deck.position.set(0, 0.1, z);
     deck.receiveShadow = true;
     missionCourse.add(deck);
+    addCourseBox(0, 0.1, z, 2.3, .11, 3.9);
     for (let x = -1.7; x <= 1.7; x += 3.4) {
       const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 7.8), ropeMaterial);
       rail.position.set(x, 0.4, z);
@@ -411,13 +453,18 @@ function buildMissionCourse() {
   for (let i = 0; i < 6; i++) {
     const z = -10 - i * 11;
     const kind = obstacleTypes[(selectedChapter * 2 + selectedMission + i) % obstacleTypes.length];
-    if (kind === 'log') {
+    if (kind === 'log' || kind === 'branch-over') {
       const log = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 4.2, 9), material(0x604027));
       log.rotation.z = Math.PI / 2;
       log.position.set(0, 0.55, z);
       log.castShadow = true;
       missionCourse.add(log);
       hazardZones.push({ kind, x: 0, z, width: 4.2, depth: 1.5 });
+    } else if (kind === 'branch-under') {
+      const branch = new THREE.Mesh(new THREE.CylinderGeometry(.28, .38, 5.2, 8), material(0x51371f));
+      branch.rotation.z = Math.PI / 2; branch.position.set(0, 1.9, z); branch.castShadow = true; missionCourse.add(branch);
+      for (const x of [-1.9, 1.9]) { const support = new THREE.Mesh(new THREE.CylinderGeometry(.2, .3, 2.1, 7), trunkMat); support.position.set(x, .95, z); missionCourse.add(support); }
+      hazardZones.push({ kind, x: 0, z, width: 4.5, depth: 1.5 });
     } else if (kind === 'rock') {
       const x = i % 2 === 0 ? -1.15 : 1.15;
       const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 1), material(0x77786a));
@@ -444,6 +491,33 @@ function buildMissionCourse() {
       missionCourse.add(thorns);
       hazardZones.push({ kind, x: thorns.position.x, z, width: 1.9, depth: 1.8 });
     }
+  }
+  const environmentColors = [0x477a3b, 0x326747, 0x245c67, 0x55452f, 0x55564c, 0x6b6334];
+  const environmentColor = environmentColors[selectedChapter];
+  scene.background = new THREE.Color(environmentColor); scene.fog = new THREE.FogExp2(environmentColor, selectedChapter === 4 ? .026 : .012);
+  if (selectedChapter === 2) {
+    const river = new THREE.Mesh(new THREE.BoxGeometry(13, .22, 90), material(0x246b78)); river.position.set(9, -.65, -38); missionCourse.add(river);
+    for (let i = 0; i < 10; i++) { const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(.8 + (i % 3) * .25, 1), material(0x68736c)); rock.position.set(4.5 + Math.sin(i) * 1.2, -.1, -8 - i * 7); missionCourse.add(rock); }
+  } else if (selectedChapter === 3) {
+    for (let i = 0; i < 4; i++) { const tent = new THREE.Mesh(new THREE.ConeGeometry(2.1, 2.6, 4), material(i % 2 ? 0x80613b : 0x6b593d)); tent.position.set(i % 2 ? 7 : -7, 1.3, -15 - i * 15); tent.rotation.y = Math.PI / 4; missionCourse.add(tent); }
+    const fire = new THREE.Mesh(new THREE.SphereGeometry(.55, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff8b35 })); fire.position.set(5, .35, -48); missionCourse.add(fire);
+  } else if (selectedChapter === 4) {
+    const caveRock = material(0x484b45);
+    for (let z = -8; z >= -76; z -= 12) {
+      for (const x of [-2.9, 2.9]) { const wall = new THREE.Mesh(new THREE.DodecahedronGeometry(2.1, 1), caveRock); wall.position.set(x, 1.6, z); wall.scale.set(1, 1.8, 3.2); missionCourse.add(wall); }
+      const roof = new THREE.Mesh(new THREE.DodecahedronGeometry(3.1, 1), caveRock); roof.position.set(0, 4.4, z); roof.scale.set(1.2, .65, 3.2); missionCourse.add(roof);
+      if (z % 24 === -8) { const spike = new THREE.Mesh(new THREE.ConeGeometry(.42, 1.6, 7), material(0x777a70)); spike.position.set(-.9, 2.9, z - 4); missionCourse.add(spike); }
+    }
+  } else if (selectedChapter === 5) {
+    for (let i = 0; i < 7; i++) { const root = new THREE.Mesh(new THREE.CylinderGeometry(.2, .7, 9, 8), material(0x594329)); root.rotation.z = Math.PI / 2.5; root.position.set(i % 2 ? 2.4 : -2.4, 2.5, -8 - i * 10); missionCourse.add(root); }
+  } else {
+    for (let i = 0; i < 8; i++) { const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.3, .6, 7, 7), trunkMat); trunk.position.set(i % 2 ? 3.4 : -3.4, 3.5, -8 - i * 9); missionCourse.add(trunk); }
+  }
+  for (let i = 0; i < 3; i++) {
+    const z = -18 - i * 20;
+    const branch = new THREE.Mesh(new THREE.CylinderGeometry(.18, .3, 5.2, 8), trunkMat); branch.rotation.z = Math.PI / 2; branch.position.set(i % 2 ? 1.6 : -1.6, 1.55, z); missionCourse.add(branch);
+    const ledge = new THREE.Mesh(new THREE.BoxGeometry(2.3, .3, 3.2), platformMat); ledge.position.set(i % 2 ? 1.15 : -1.15, 1.15, z - 1.5); missionCourse.add(ledge);
+    addCourseBox(ledge.position.x, ledge.position.y, ledge.position.z, 1.15, .15, 1.6); climbPoints.push(new THREE.Vector3(ledge.position.x, 1.15, ledge.position.z));
   }
   if (selectedChapter >= 3) {
     for (let i = 0; i < 2; i++) {
@@ -542,6 +616,7 @@ function beginMission() {
   missionReward = 0;
   player.position.set(0, 0, 5);
   velocity.set(0, 0, 0);
+  if (playerBody) { playerBody.setTranslation({ x: 0, y: PLAYER_BODY_OFFSET, z: 5 }, true); playerBody.setLinvel({ x: 0, y: 0, z: 0 }, true); }
   swinging = false;
   activeVine = -1;
   showScreen('gameplay-screen');
@@ -553,10 +628,8 @@ document.querySelector('#start-mission')?.addEventListener('click', beginMission
 document.querySelector('#pause-game')?.addEventListener('click', () => { if (missionActive) showScreen('pause-screen'); });
 document.querySelector('#resume-game')?.addEventListener('click', () => showScreen('gameplay-screen'));
 document.querySelector('#restart-game')?.addEventListener('click', beginMission);
-document.querySelector('#stop-game')?.addEventListener('click', () => {
-  missionActive = false;
-  swinging = false;
-  showScreen('world-screen');
+document.querySelector('#exit-world')?.addEventListener('click', () => {
+  missionActive = false; swinging = false; clearSwingJoint(); showScreen('world-screen');
 });
 document.querySelector('#power-action')?.addEventListener('click', () => {
   const target = enemies.find(enemy => enemy.group.position.distanceTo(player.position) < 3.2);
