@@ -311,6 +311,7 @@ function update(dt: number) {
     if (distance < 9) { enemy.group.position.x = THREE.MathUtils.damp(enemy.group.position.x, player.position.x, 1.5, dt); enemy.group.position.z = THREE.MathUtils.damp(enemy.group.position.z, player.position.z - 1.8, 1.2, dt); }
     if (distance < 1.2 && collisionCooldown === 0) {
       missionHits++; collisionCooldown = 1.1; player.position.set(0, 0, checkpointZ);
+      swinging = false; activeVine = -1; clearSwingJoint();
       if (playerBody) { playerBody.setTranslation({ x: 0, y: PLAYER_BODY_OFFSET, z: checkpointZ }, true); playerBody.setLinvel({ x: 0, y: 0, z: 0 }, true); }
       setStatus('Guard strike — return to the checkpoint');
     }
@@ -636,6 +637,8 @@ function beginMission() {
   showScreen('gameplay-screen');
   const objective = document.querySelector('#game-objective');
   if (objective) objective.textContent = chapters[selectedChapter].missions[selectedMission][2].toUpperCase();
+  const chapterLabel = document.querySelector('.mission-label span');
+  if (chapterLabel) chapterLabel.textContent = chapters[selectedChapter].title;
   setStatus('');
 }
 document.querySelector('#start-mission')?.addEventListener('click', beginMission);
