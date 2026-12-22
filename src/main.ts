@@ -3,8 +3,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 
 const root = document.querySelector<HTMLDivElement>('#game')!;
-const statusEl = document.querySelector<HTMLDivElement>('#status')!;
-const hintEl = document.querySelector<HTMLDivElement>('#hint')!;
+const statusEl = document.querySelector<HTMLDivElement>('#status');
+const hintEl = document.querySelector<HTMLDivElement>('#hint');
 
 const scene = new THREE.Scene();
 const gltfLoader = new GLTFLoader();
@@ -96,6 +96,23 @@ hair.scale.set(1, .65, 1); hair.position.set(0, 2.13, -.06); player.add(hair);
 scene.add(player);
 player.position.set(0, 0, 5);
 
+const heroMixer = { current: null as THREE.AnimationMixer | null, actions: {} as Record<string, THREE.AnimationAction> };
+gltfLoader.load('https://raw.githubusercontent.com/Vuena/free-low-poly-characters-cc0/main/GLB/blocky_01_hero.glb', gltf => {
+  body.visible = false;
+  head.visible = false;
+  hair.visible = false;
+  const hero = gltf.scene;
+  hero.scale.setScalar(0.95);
+  hero.position.y = 0;
+  hero.traverse(object => { if (object instanceof THREE.Mesh) { object.castShadow = true; object.receiveShadow = true; } });
+  player.add(hero);
+  heroMixer.current = new THREE.AnimationMixer(hero);
+  for (const clip of gltf.animations) heroMixer.actions[clip.name.toLowerCase()] = heroMixer.current.clipAction(clip);
+  const idle = heroMixer.actions['idle'] || gltf.animations[0] && heroMixer.current.clipAction(gltf.animations[0]);
+  idle?.play();
+}, undefined, () => setStatus(''));
+
+
 
 function loadRemoteModel(url: string, position: THREE.Vector3, scale: number, label: string) {
   gltfLoader.load(
@@ -117,8 +134,8 @@ function loadRemoteModel(url: string, position: THREE.Vector3, scale: number, la
     () => setStatus(label + ' asset unavailable — using procedural fallback')
   );
 }
-loadRemoteModel(REMOTE_ASSETS.rainforest, new THREE.Vector3(-4.2, 0, -7), 1.25, 'Rainforest');
-loadRemoteModel(REMOTE_ASSETS.jungleTree, new THREE.Vector3(10, 0, -2), 0.9, 'Jungle tree');
+loadRemoteModel('/assets/rainforest-light.glb', new THREE.Vector3(-4.2, 0, -7), 1.25, 'Rainforest');
+loadRemoteModel('/assets/jungle-tree-light.glb', new THREE.Vector3(10, 0, -2), 0.9, 'Jungle tree');
 
 const keys = new Set<string>();
 const move = { forward: false, back: false, left: false, right: false };
@@ -135,7 +152,7 @@ let pointerDown = false;
 let lastPointer = new THREE.Vector2();
 let lastTime = performance.now();
 
-function setStatus(message: string) { statusEl.textContent = message; }
+function setStatus(message: string) { if (statusEl) statusEl.textContent = message; }
 function grabOrRelease() {
   if (swinging) {
     swinging = false;
@@ -143,7 +160,7 @@ function grabOrRelease() {
     velocity.y += 1.2;
     activeVine = -1;
     setStatus('Released — momentum carried forward!');
-    hintEl.textContent = 'Move through the air and grab another vine';
+    if (hintEl) hintEl.textContent = 'Move through the air and grab another vine';
     return;
   }
   let best = -1;
@@ -161,7 +178,7 @@ function grabOrRelease() {
   swingSpeed = Math.max(2.5, velocity.length() * .65);
   swinging = true;
   setStatus('Vine caught — build momentum, then release!');
-  hintEl.textContent = 'Use movement controls to steer your swing';
+  if (hintEl) hintEl.textContent = 'Use movement controls to steer your swing';
 }
 function jump() {
   if (swinging) { grabOrRelease(); return; }
@@ -193,6 +210,7 @@ window.addEventListener('pointermove', e => {
 });
 
 function update(dt: number) {
+  heroMixer.current?.update(dt);
   const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   const right = new THREE.Vector3(forward.z, 0, -forward.x);
   const input = new THREE.Vector3();
@@ -242,4 +260,116 @@ window.addEventListener('resize', () => {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.setSize(innerWidth, innerHeight);
 });
-setStatus('Explore the clearing — find a hanging vine');
+
+const chapters = [
+  { title: 'GREENHEART CANOPY', name: 'Greenheart', missions: [
+    ['Canopy Run','Race across the high branches and leap the broken limbs.','Reach the watch platform'],
+    ['Vineway','Swing across the ravine and catch the hanging vines.','Cross the ravine'],
+    ['The Falling Timber','Escape as the old bridge breaks beneath your feet.','Reach the far side'],
+    ['Nest of Thorns','Cross the thorn grove and protect the nest.','Find the safe trail'],
+    ['The Lost Trail','Follow the signs deeper into the rainforest.','Find the hidden path']
+  ]},
+  { title: 'RIVER TEETH', name: 'River', missions: [
+    ['Downstream','Run beside the river and avoid falling trees.','Reach the river bend'],
+    ['The Rapids','Swim through the rapids and climb to safety.','Reach the far bank'],
+    ['Broken Ferry','Cross the moving platforms and failing rope bridge.','Reach the ferry landing'],
+    ['River Hunter','Escape the hunter through the winding river path.','Survive the chase'],
+    ['The Other Bank','Defend the riverside camp and free the captive.','Rescue the captive']
+  ]},
+  { title: 'THE SILENT EXPEDITION', name: 'Expedition', missions: [
+    ['Watchers','Study the patrols and move without being seen.','Reach the camp edge'],
+    ['Camp Perimeter','Slip past the guards and recover the supplies.','Recover the supplies'],
+    ['Ambush Trail','Face the expedition guards on the forest trail.','Clear the trail'],
+    ['The Prisoner','Reach the cage and free the captive.','Free the prisoner'],
+    ['Escape the Camp','Flee through tents, logs and collapsing walkways.','Escape the camp']
+  ]},
+  { title: 'THE FORGOTTEN RUINS', name: 'Ruins', missions: [
+    ['Stone Gate','Solve the old mechanism and open the gate.','Open the stone gate'],
+    ['Trap Corridor','Cross the ancient traps and falling floors.','Reach the inner chamber'],
+    ['The Sunken Court','Swim through the submerged passage.','Reach the surface'],
+    ['Guardian Chamber','Face the guardian and survive its attacks.','Defeat the guardian'],
+    ['Rescue at the Falls','Rescue the lost explorer beside the waterfall.','Complete the rescue']
+  ]},
+  { title: 'HEART OF THE WILD', name: 'Heart', missions: [
+    ['The Last Ascent','Climb and swing to the highest canopy.','Reach the summit'],
+    ['Warpath','Combine stealth, combat and fast traversal.','Cross the warpath'],
+    ['The Great Collapse','Escape the collapsing bridge and falling canopy.','Survive the collapse'],
+    ['The Final Rescue','Fight through the last camp and complete the rescue.','Reach the rescue point'],
+    ['Home Through the Canopy','Make the final journey through the wild.','Return home']
+  ]}
+];
+let selectedChapter = 0;
+let selectedMission = 0;
+let missionActive = false;
+const unlockedMissions = new Set<string>(['0-0']);
+const screens = Array.from(document.querySelectorAll<HTMLElement>('.screen'));
+function showScreen(id: string) {
+  screens.forEach(screen => screen.classList.toggle('active', screen.id === id));
+}
+document.querySelectorAll<HTMLElement>('[data-screen]').forEach(button => {
+  button.addEventListener('click', () => showScreen(button.dataset.screen!));
+});
+function renderMissions() {
+  const chapter = chapters[selectedChapter];
+  const list = document.querySelector<HTMLDivElement>('#mission-list')!;
+  document.querySelector('#mission-chapter')!.textContent = 'CHAPTER ' + String(selectedChapter + 1).padStart(2,'0') + ' · ' + chapter.title;
+  list.innerHTML = '';
+  chapter.missions.forEach((mission, index) => {
+    const key = selectedChapter + '-' + index;
+    const unlocked = unlockedMissions.has(key);
+    const card = document.createElement('button');
+    card.className = 'mission-card' + (unlocked ? '' : ' locked');
+    card.innerHTML = '<span class="number">' + String(index + 1).padStart(2,'0') + '</span><span><b>' + mission[0] + '</b><small>' + (unlocked ? 'PLAY MISSION  →' : 'LOCKED') + '</small></span>';
+    card.disabled = !unlocked;
+    card.addEventListener('click', () => {
+      selectedMission = index;
+      document.querySelector('#brief-title')!.textContent = mission[0];
+      document.querySelector('#brief-chapter')!.textContent = chapter.title;
+      document.querySelector('#brief-description')!.textContent = mission[1];
+      document.querySelector('#brief-goal')!.textContent = mission[2];
+      document.querySelector('#game-objective')!.textContent = mission[2].toUpperCase();
+      showScreen('briefing-screen');
+    });
+    list.appendChild(card);
+  });
+}
+document.querySelectorAll<HTMLButtonElement>('[data-chapter]').forEach(button => {
+  button.addEventListener('click', () => {
+    selectedChapter = Number(button.dataset.chapter);
+    document.querySelectorAll('.region-node').forEach(node => node.classList.remove('selected'));
+    button.classList.add('selected');
+    document.querySelector('#region-kicker')!.textContent = 'CHAPTER ' + String(selectedChapter + 1).padStart(2,'0');
+    document.querySelector('#region-title')!.textContent = chapters[selectedChapter].title;
+  });
+});
+document.querySelector('#open-missions')?.addEventListener('click', () => { renderMissions(); showScreen('missions-screen'); });
+function beginMission() {
+  missionActive = true;
+  player.position.set(0, 0, 5);
+  velocity.set(0, 0, 0);
+  swinging = false;
+  showScreen('gameplay-screen');
+  setStatus('');
+}
+document.querySelector('#start-mission')?.addEventListener('click', beginMission);
+document.querySelector('#pause-game')?.addEventListener('click', () => { if (missionActive) showScreen('pause-screen'); });
+document.querySelector('#resume-game')?.addEventListener('click', () => showScreen('gameplay-screen'));
+document.querySelector('#restart-game')?.addEventListener('click', beginMission);
+document.querySelector('#stop-game')?.addEventListener('click', () => {
+  missionActive = false;
+  unlockedMissions.add(selectedChapter + '-' + Math.min(selectedMission + 1, 4));
+  document.querySelector('#result-title')!.textContent = chapters[selectedChapter].missions[selectedMission][0].toUpperCase();
+  showScreen('results-screen');
+});
+document.querySelector('#power-action')?.addEventListener('click', () => {
+  if (swinging) { swingSpeed = Math.min(17, swingSpeed + 3.5); }
+  else { velocity.y = Math.max(velocity.y, 8.5); velocity.z -= 2.5; }
+  setStatus('');
+});
+document.querySelectorAll<HTMLButtonElement>('[data-move]').forEach(button => {
+  button.addEventListener('pointerdown', event => { event.preventDefault(); });
+});
+
+renderMissions();
+showScreen('home-screen');
+setStatus('');
