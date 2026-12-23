@@ -1,11 +1,24 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 
 const gameRoot = document.querySelector<HTMLDivElement>('#game')!;
 const screens = [...document.querySelectorAll<HTMLElement>('.screen')];
 const screen = (id: string) => screens.forEach(item => item.classList.toggle('active', item.id === id));
-const loader = new GLTFLoader();
+const loadingOverlay = document.querySelector<HTMLElement>('#loading-screen')!;
+const loadingBar = document.querySelector<HTMLElement>('#loading-progress')!;
+const loadingPercent = document.querySelector<HTMLElement>('#loading-percent')!;
+const loadingMessage = document.querySelector<HTMLElement>('#loading-message')!;
+const retryLoading = document.querySelector<HTMLButtonElement>('#loading-retry')!;
+const loadingManager = new THREE.LoadingManager();
+loadingManager.onProgress = (_url, loaded, total) => {
+  const percent = total ? Math.round((loaded / total) * 100) : 0;
+  loadingBar.style.width = percent + '%';
+  loadingPercent.textContent = percent + '%';
+};
+loadingManager.onError = url => console.warn('Asset request failed:', url);
+const loader = new GLTFLoader(loadingManager);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x13271a);
 scene.fog = new THREE.FogExp2(0x13271a, 0.012);
@@ -75,16 +88,19 @@ for (let i = 0; i < 520; i++) {
 }
 scene.add(litter);
 
-const cache = new Map<string, Promise<THREE.Group | null>>();
+const cache = new Map<string, Promise<GLTF>>();
+function loadGLTF(file: string): Promise<GLTF> {
+  if (!cache.has(file)) cache.set(file, loader.loadAsync('/assets/' + encodeURIComponent(file)));
+  return cache.get(file)!;
+}
 async function model(file: string): Promise<THREE.Group | null> {
-  if (!cache.has(file)) {
-    cache.set(file, loader.loadAsync('/assets/' + file).then(gltf => gltf.scene).catch(error => {
-      console.warn('Asset unavailable:', file, error);
-      return null;
-    }));
+  try {
+    const gltf = await loadGLTF(file);
+    return gltf.scene.clone(true);
+  } catch (error) {
+    console.warn('Optional forest asset unavailable:', file, error);
+    return null;
   }
-  const base = await cache.get(file)!;
-  return base ? base.clone(true) : null;
 }
 function fitHeight(object: THREE.Object3D, height: number) {
   object.updateMatrixWorld(true);
@@ -101,18 +117,17 @@ let activeAnimation = '';
 let currentScreen = 'home-screen';
 
 async function loadHero() {
-  try {
-    const gltf = await loader.loadAsync('/assets/hero.glb');
-    const character = gltf.scene;
-    fitHeight(character, 2.05);
-    hero.add(character);
-    heroMixer = new THREE.AnimationMixer(character);
-    for (const clip of gltf.animations) heroActions.set(clip.name.toLowerCase(), heroMixer.clipAction(clip));
-    const idle = [...heroActions.keys()].find(name => name.includes('idle')) ?? heroActions.keys().next().value;
-    if (idle) { heroActions.get(idle)!.play(); activeAnimation = idle; }
-  } catch (error) {
-    console.warn('Hero model could not be loaded', error);
-  }
+  const gltf = await loadGLTF('hero.glb');
+  if (!gltf.scene || !gltf.animations.length) throw new Error('hero.glb loaded without a character or animation clips');
+  const character = gltf.scene;
+  fitHeight(character, 2.05);
+  hero.add(character);
+  heroMixer = new THREE.AnimationMixer(character);
+  for (const clip of gltf.animations) heroActions.set(clip.name.toLowerCase(), heroMixer.clipAction(clip));
+  const idle = [...heroActions.keys()].find(name => name.includes('idle')) ?? heroActions.keys().next().value;
+  if (!idle) throw new Error('hero.glb has no usable idle animation');
+  heroActions.get(idle)!.play();
+  activeAnimation = idle;
 }
 function animateHero(state: string) {
   if (!heroMixer) return;
@@ -136,6 +151,14 @@ async function addAsset(file: string, x: number, z: number, height: number, yaw 
   scene.add(object);
   forestObjects.push(object);
 }
+async function addVine(file: string, anchor: THREE.Vector3) {
+  const object = await model(file);
+  if (!object) return;
+  fitHeight(object, anchor.y);
+  object.position.set(anchor.x, anchor.y * 0.5, anchor.z);
+  scene.add(object);
+  forestObjects.push(object);
+}
 async function addLog(file: string, x: number, z: number, length: number, yaw: number, lift = 0.12) {
   const object = await model(file);
   if (!object) return;
@@ -150,7 +173,7 @@ async function addLog(file: string, x: number, z: number, length: number, yaw: n
   forestObjects.push(object);
 }
 async function buildForest() {
-  const treeFiles = ['tree_optimised.glb', 'palm_optimised.glb', 'oak-tree.glb'];
+  const treeFiles = ['acacia-tree.glb', 'tree_optimised.glb', 'palm_optimised.glb', 'oak-tree.glb', 'dead-tree.glb', 'coconut-palm.glb', 'palm_leaning.glb'];
   const jobs: Promise<void>[] = [];
   // Dense, staggered tree layers close the sightlines like a real rainforest.
   for (let i = 0; i < 42; i++) {
@@ -190,10 +213,8 @@ async function buildForest() {
   jobs.push(addAsset('broken-tree-stump.glb', -3.7, -25, 1.5, 0.4));
   jobs.push(addAsset('tree-stump.glb', 4.0, -45, 1.35, 1.1));
   jobs.push(addAsset('broken-tree-stump.glb', -4.2, -61, 1.6, 2.0));
-  for (let i = 0; i < ropeAnchors.length; i++) {
-    const anchor = ropeAnchors[i];
-    jobs.push(addAsset(i === 0 ? 'lod0.glb' : 'lod0 (1).glb', anchor.x, anchor.z, 7.2, i * 0.6));
-  }
+  const vineFiles = ['lod0.glb', 'lod0 (1).glb', 'lod0 (2).glb'];
+  for (let i = 0; i < ropeAnchors.length; i++) jobs.push(addVine(vineFiles[i], ropeAnchors[i]));
   jobs.push(addAsset('plane-wreck.glb', -3.8, -3.5, 4.1, 0.7));
   jobs.push(addAsset('mountain-gorilla-small.glb', 4.2, -72, 2.2, -0.4));
   await Promise.all(jobs);
@@ -376,7 +397,7 @@ function startGame() {
   screen('gameplay-screen');
   currentScreen = 'gameplay-screen';
 }
-document.querySelector('#start-level')?.addEventListener('click', startGame);
+document.querySelector('#start-level')?.addEventListener('click', () => { if (assetsReady) startGame(); });
 document.querySelector('#pause-game')?.addEventListener('click', () => { screen('pause-screen'); currentScreen = 'pause-screen'; });
 document.querySelector('#resume-game')?.addEventListener('click', () => { screen('gameplay-screen'); currentScreen = 'gameplay-screen'; });
 document.querySelector('#restart-game')?.addEventListener('click', startGame);
@@ -499,4 +520,39 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
-void Promise.all([loadHero(), buildForest()]);
+let assetsReady = false;
+async function bootGame() {
+  retryLoading.hidden = true;
+  loadingMessage.textContent = 'LOADING THE FOREST';
+  loadingPercent.textContent = '0%';
+  loadingBar.style.width = '0%';
+  loadingOverlay.classList.remove('loading-error', 'loading-hidden');
+  const startButton = document.querySelector<HTMLButtonElement>('#start-level');
+  if (startButton) startButton.disabled = true;
+  try {
+    await Promise.all([loadHero(), buildForest()]);
+    if (!hero.children.length || !heroMixer) throw new Error('Tarzan could not be initialized');
+    assetsReady = true;
+    if (startButton) startButton.disabled = false;
+    loadingBar.style.width = '100%';
+    loadingPercent.textContent = '100%';
+    loadingMessage.textContent = 'THE JUNGLE IS READY';
+    await new Promise<void>(resolve => setTimeout(resolve, 450));
+    loadingOverlay.classList.add('loading-hidden');
+  } catch (error) {
+    assetsReady = false;
+    console.error('Game startup failed:', error);
+    loadingOverlay.classList.add('loading-error');
+    loadingMessage.textContent = 'CHARACTER FAILED TO LOAD. CHECK CONNECTION AND RETRY.';
+    retryLoading.hidden = false;
+  }
+}
+retryLoading.addEventListener('click', () => {
+  hero.clear();
+  heroMixer = null;
+  heroActions.clear();
+  activeAnimation = '';
+  cache.clear();
+  void bootGame();
+});
+void bootGame();
