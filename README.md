@@ -1,29 +1,37 @@
-# Tarzan — Android Jungle Adventure
+# Tarzan — Android 3D Jungle Adventure
 
-Android-first 3D jungle action-adventure. The game uses separate forest-themed screens, a world map, chapter missions, character progression and touch-first gameplay controls.
+Android-first third-person 3D jungle action-adventure. The first release is one complete playable level following an original young jungle hero from an aircraft crash to his first encounter with a protective gorilla family.
 
 ## Current stack
 - Three.js + TypeScript
 - Vite development/build tooling
 - Rapier 3D for physics and traversal
 - Capacitor for Android packaging
+- Blender and GLB/glTF for 3D asset preparation
 
 ## Project design documents
 - [Full game plan](docs/GAME_PLAN.md)
+- [Campaign and first-release mission design](docs/CAMPAIGN_AND_MISSIONS.md)
+- [A–Z asset master list](docs/ASSET_MASTER_LIST.md)
 - [Screen and navigation architecture](docs/SCREEN_ARCHITECTURE.md)
-- [Campaign and mission design](docs/CAMPAIGN_AND_MISSIONS.md)
 - [Art direction](docs/ART_DIRECTION.md)
 - [Technical architecture](docs/TECHNICAL_ARCHITECTURE.md)
-- [Asset credits and licensing](ASSET_CREDITS.md)
-
-## Product structure
-Dedicated splash, home, save slots, character selection, world map, chapter briefing, mission selection, mission briefing, gameplay, pause, results, collection, progression and settings screens. Missions are distinct levels with their own objectives, hazards, checkpoints and rewards.
+- [Asset credits and licensing register](ASSET_CREDITS.md)
 
 ## Gameplay direction
-Third-person jungle adventure with free traversal, vine swinging, climbing, jumping, swimming, stealth, combat, rescues, environmental puzzles and authored Temple Run-style chase sequences. Chase set pieces include collapsing bridges, falling trees, rolling obstacles, river hazards and chained jumps.
+Free third-person 3D exploration and traversal: movement, running, jumping, climbing, vine swinging, sliding, crawling through hollow trees, wildlife encounters, collectibles and mission objectives. Authored chase sequences may appear as short story set pieces; this is not an endless runner.
+
+## First release
+One complete offline-capable level: **The Crash and the First Friend**. The player explores an aircraft crash site, follows signs into the forest, meets a protective gorilla, learns canopy traversal, passes through a hollow tree and reaches the gorilla family's refuge. These are connected beats/checkpoints within one level, not separate release levels. Later life stages, regions and expanded combat are future content.
+
+## Story and intellectual property
+The protagonist, gorilla family, story events, character designs, costume, dialogue, UI, music and visual identity must be original. The story uses a broad jungle-adventure premise and must not copy protected Tarzan/Disney character designs, film scenes, dialogue, logos, music or ripped game assets. The working project name is not a confirmed public release title.
+
+## Product structure
+Dedicated splash, home, save slots, character selection, world map, chapter briefing, mission selection, mission briefing, gameplay, pause, results, collection, progression and settings screens. Release one exposes only the first complete playable level; later regions may remain locked or marked as future content.
 
 ## Current implementation status
-The project now has separate home, world map, mission list, mission briefing, character, settings, gameplay, pause and results screens. The first campaign map and mission progression are connected to the 3D scene. The current hero and environment still need final art integration; robust Rapier traversal, combat, authored mission environments and Capacitor Android packaging remain in development. No APK/AAB has been completed or device-tested yet.
+The repository contains the app foundation and separate navigation/game screens. The current hero and environment still require final art integration; robust traversal, authored first-level environment, gorilla interactions, mission objectives, asset integration and Capacitor Android packaging remain work items. No APK/AAB has been completed or device-tested yet. Consult the design documents for the current approved scope.
 
 ## Build and checks
 Requires Node.js 22 or newer.
@@ -42,4 +50,4 @@ Initial Android download target: <=60 MB, subject to measurement on the actual r
 Place GLB and HDR files at the paths listed in [public/assets/README.md](public/assets/README.md). The game loads them on start. Anything missing keeps its procedural placeholder, so the game still runs. Record each file in [ASSET_CREDITS.md](ASSET_CREDITS.md) before committing it.
 
 ## Asset and IP policy
-Use original or properly licensed models, textures, animation, sound and music. Verify each asset's license and record its creator, source, attribution and modifications. Do not include unauthorized copyrighted Tarzan/Disney character assets, film content, music, logos or ripped game assets.
+Use original or properly licensed models, textures, animation, sound and music. Verify each asset's license and record its creator, source, attribution and modifications. Do not include unauthorized copyrighted Tarzan/Disney character assets, film content, music, logos or ripped game assets. Paid assets require explicit approval.
