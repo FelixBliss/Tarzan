@@ -417,8 +417,9 @@ function updatePlayer(dt: number) {
       player.verticalVelocity -= 18 * dt;
       player.y += player.verticalVelocity * dt;
     }
-    if (player.y <= 0) {
-      player.y = 0; player.verticalVelocity = 0; player.grounded = true; player.climbing = false;
+    const floorHeight = groundHeightAt(player.x, player.z);
+    if (player.y <= floorHeight) {
+      player.y = floorHeight; player.verticalVelocity = 0; player.grounded = true; player.climbing = false;
       if (!player.sliding && !player.climbing && moveInput.x === 0 && moveInput.y === 0) animateHero('idle');
     } else player.grounded = false;
   }
