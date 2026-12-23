@@ -7,13 +7,13 @@
 
 export const MODEL_SLOTS = {
   // Player character. Clip names are matched by substring (see main.ts setHeroAnimation).
-  hero: { file: 'assets/models/hero.glb', targetHeight: 2.0 },
+  hero: { file: 'assets/hero.glb', targetHeight: 2.0 },
   // One full-size jungle tree. Used for every tree in the forest, rotated randomly.
-  tree: { file: 'assets/models/tree.glb', targetHeight: 11 },
+  tree: { file: 'assets/tree_optimised.glb', targetHeight: 11 },
   // One fern or understory plant.
-  fern: { file: 'assets/models/fern.glb', targetHeight: 1.4 },
+  fern: { file: 'assets/fern.glb', targetHeight: 1.4 },
   // One boulder for mission hazards.
-  rock: { file: 'assets/models/rock.glb', targetHeight: 1.9 }
+  rock: { file: 'assets/mossy-boulders.glb', targetHeight: 1.9 }
 } as const;
 
 // Equirectangular HDR sky (Radiance .hdr). Used for image-based lighting and reflections.
