@@ -64,7 +64,7 @@ let currentScreen = 'home-screen';
 
 async function loadHero() {
   try {
-    const gltf = await loader.loadAsync('/assets/hero.glb');
+    const gltf = await loader.loadAsync('/assets/man-average.glb');
     const character = gltf.scene;
     fitHeight(character, 2.05);
     hero.add(character);
