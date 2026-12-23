@@ -137,6 +137,7 @@ const storyStages = [
 ];
 let storyStage = -1;
 let storyPromptUntil = 0;
+let gorillaTrusted = false;
 const moveInput = { x: 0, y: 0 };
 let coins = 0;
 let lastFrame = performance.now();
@@ -210,7 +211,17 @@ function climb() {
     animateHero('climb');
   }
 }
-function attack() { animateHero('attack'); }
+function attack() {
+  const nearGorilla = Math.hypot(player.x - 4.2, player.z + 72) < 5.2;
+  if (!nearGorilla) return;
+  gorillaTrusted = true;
+  const mission = document.querySelector<HTMLElement>('#mission-title');
+  const detail = document.querySelector<HTMLElement>('#mission-detail');
+  if (mission) mission.textContent = 'A NEW FRIEND';
+  if (detail) detail.textContent = 'The gorilla accepts you. Follow her to the family refuge.';
+  storyPromptUntil = performance.now() + 6500;
+  document.querySelector<HTMLButtonElement>('#attack-action')!.hidden = true;
+}
 document.querySelector('#jump-action')?.addEventListener('click', jump);
 document.querySelector('#grab-action')?.addEventListener('click', grabRope);
 document.querySelector('#swing-action')?.addEventListener('click', pumpSwing);
@@ -269,6 +280,8 @@ gestureLayer.addEventListener('pointercancel', event => gestures.delete(event.po
 function startGame() {
   player.x = 0; player.y = 0; player.z = 1.5; player.yaw = 0;
   storyStage = -1;
+  gorillaTrusted = false;
+  document.querySelector<HTMLButtonElement>('#attack-action')!.hidden = true;
   const mission = document.querySelector<HTMLElement>('#mission-title');
   const detail = document.querySelector<HTMLElement>('#mission-detail');
   if (mission) mission.textContent = 'THE CRASH';
@@ -366,6 +379,9 @@ function updatePlayer(dt: number) {
       break;
     }
   }
+  const gorillaDistance = Math.hypot(player.x - 4.2, player.z + 72);
+  const gorillaAction = document.querySelector<HTMLButtonElement>('#attack-action');
+  if (gorillaAction) gorillaAction.hidden = gorillaTrusted || gorillaDistance > 5.2;
   const missionPanel = document.querySelector<HTMLElement>('.mission-panel');
   if (missionPanel) missionPanel.classList.toggle('mission-active', performance.now() < storyPromptUntil);
 }
