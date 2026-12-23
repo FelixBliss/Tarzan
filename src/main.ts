@@ -121,12 +121,22 @@ async function buildForest() {
     const anchor = ropeAnchors[i];
     jobs.push(addAsset(i === 0 ? 'lod0.glb' : 'lod0 (1).glb', anchor.x, anchor.z, 7.2, i * 0.6));
   }
-  jobs.push(addAsset('plane-wreck.glb', -3.8, -67, 4.1, 0.7));
+  jobs.push(addAsset('plane-wreck.glb', -3.8, -3.5, 4.1, 0.7));
   jobs.push(addAsset('mountain-gorilla-small.glb', 4.2, -72, 2.2, -0.4));
   await Promise.all(jobs);
 }
 
-const player = { x: 0, y: 0, z: 5, yaw: 0, verticalVelocity: 0, grounded: true, sliding: false, climbing: false, swinging: false, ropeIndex: -1, swingPhase: 0, swingSpeed: 0 };
+const player = { x: 0, y: 0, z: 1.5, yaw: 0, verticalVelocity: 0, grounded: true, sliding: false, climbing: false, swinging: false, ropeIndex: -1, swingPhase: 0, swingSpeed: 0 };
+const treeTrunks = Array.from({length:24}, (_,i) => ({x:(i%2===0?-1:1)*(5.5+(i%4)*1.25),z:7-Math.floor(i/2)*7.3,radius:1.15}));
+const storyStages = [
+  {z:-5,title:'THE CRASH',detail:'Explore the wreckage and find a way into the forest.'},
+  {z:-23,title:'INTO THE WILD',detail:'Follow the trail. Listen and watch for movement.'},
+  {z:-43,title:'CANOPY LESSON',detail:'Find a hanging vine. Grab it, then swing to the next ledge.'},
+  {z:-62,title:'A NEW FRIEND',detail:'Approach the gorilla slowly and lower your hands.'},
+  {z:-75,title:'FAMILY REFUGE',detail:'You have reached the gorilla family refuge.'}
+];
+let storyStage = -1;
+let storyPromptUntil = 0;
 const moveInput = { x: 0, y: 0 };
 let coins = 0;
 let lastFrame = performance.now();
@@ -188,13 +198,15 @@ function slide() {
   }
 }
 function climb() {
-  const nearest = ropeAnchors.reduce((best, anchor, index) => {
-    const d = Math.hypot(player.x - anchor.x, player.z - anchor.z);
+  const nearest = treeTrunks.reduce((best, tree, index) => {
+    const d = Math.hypot(player.x - tree.x, player.z - tree.z);
     return d < best.distance ? { index, distance: d } : best;
   }, { index: -1, distance: 99 });
-  if (nearest.distance < 3.4 && !player.swinging) {
+  if (nearest.distance < 3.2 && !player.swinging && player.grounded) {
     player.climbing = true;
-    climbTime = 1.15;
+    player.grounded = false;
+    player.verticalVelocity = 0;
+    climbTime = 2.1;
     animateHero('climb');
   }
 }
@@ -255,7 +267,12 @@ gestureLayer.addEventListener('pointerup', event => {
 gestureLayer.addEventListener('pointercancel', event => gestures.delete(event.pointerId));
 
 function startGame() {
-  player.x = 0; player.y = 0; player.z = 5; player.yaw = 0;
+  player.x = 0; player.y = 0; player.z = 1.5; player.yaw = 0;
+  storyStage = -1;
+  const mission = document.querySelector<HTMLElement>('#mission-title');
+  const detail = document.querySelector<HTMLElement>('#mission-detail');
+  if (mission) mission.textContent = 'THE CRASH';
+  if (detail) detail.textContent = 'Explore the wreckage and find a way into the forest.';
   player.verticalVelocity = 0; player.grounded = true; player.sliding = false;
   player.climbing = false; player.swinging = false; player.ropeIndex = -1;
   moveInput.x = 0; moveInput.y = 0; coins = 0;
@@ -290,7 +307,7 @@ function updatePlayer(dt: number) {
     animateHero('idle');
     return;
   }
-  const speed = player.sliding ? 5.2 : 3.8;
+  const speed = player.sliding ? 5.2 : 4.1;
   if (player.swinging) {
     const anchor = ropeAnchors[player.ropeIndex];
     player.swingSpeed *= 0.995;
@@ -316,14 +333,16 @@ function updatePlayer(dt: number) {
       animateHero('run');
     } else if (!player.climbing && player.grounded && !player.sliding) animateHero('idle');
     if (player.climbing && climbTime > 0) {
-      player.y += 2.4 * dt;
+      player.verticalVelocity = 0;
+      player.y += 2.8 * dt;
       climbTime -= dt;
-      if (climbTime <= 0) player.climbing = false;
+      if (climbTime <= 0) { player.climbing = false; player.verticalVelocity = 1.8; }
+    } else {
+      player.verticalVelocity -= 18 * dt;
+      player.y += player.verticalVelocity * dt;
     }
-    player.verticalVelocity -= 18 * dt;
-    player.y += player.verticalVelocity * dt;
     if (player.y <= 0) {
-      player.y = 0; player.verticalVelocity = 0; player.grounded = true;
+      player.y = 0; player.verticalVelocity = 0; player.grounded = true; player.climbing = false;
       if (!player.sliding && !player.climbing && moveInput.x === 0 && moveInput.y === 0) animateHero('idle');
     } else player.grounded = false;
   }
@@ -332,10 +351,23 @@ function updatePlayer(dt: number) {
   const target = new THREE.Vector3(player.x - forward.x * 6.5, player.y + 3.5, player.z - forward.z * 6.5);
   camera.position.lerp(target, 1 - Math.pow(0.001, dt));
   camera.lookAt(player.x + forward.x * 1.8, player.y + 1.35, player.z + forward.z * 1.8);
-  if (player.z < -18 && player.z > -23) {
-    coins = Math.max(coins, 1);
+  if (player.z < -18 && player.z > -23 && coins === 0) {
+    coins = 1;
     document.querySelector('#coin-count')!.textContent = String(coins);
   }
+  for (let i = storyStage + 1; i < storyStages.length; i++) {
+    if (player.z <= storyStages[i].z) {
+      storyStage = i;
+      const mission = document.querySelector<HTMLElement>('#mission-title');
+      const detail = document.querySelector<HTMLElement>('#mission-detail');
+      if (mission) mission.textContent = storyStages[i].title;
+      if (detail) detail.textContent = storyStages[i].detail;
+      storyPromptUntil = now + 5000;
+      break;
+    }
+  }
+  const missionPanel = document.querySelector<HTMLElement>('.mission-panel');
+  if (missionPanel) missionPanel.classList.toggle('mission-active', performance.now() < storyPromptUntil);
 }
 
 function animate(now: number) {
