@@ -102,7 +102,7 @@ let currentScreen = 'home-screen';
 
 async function loadHero() {
   try {
-    const gltf = await loader.loadAsync('/assets/man-average.glb');
+    const gltf = await loader.loadAsync('/assets/hero.glb');
     const character = gltf.scene;
     fitHeight(character, 2.05);
     hero.add(character);
@@ -116,7 +116,7 @@ async function loadHero() {
 }
 function animateHero(state: string) {
   if (!heroMixer) return;
-  const aliases: Record<string, string[]> = { idle: ['idle'], run: ['run', 'walk'], jump: ['jump', 'run', 'walk'], fall: ['fall', 'idle'], swing: ['swing', 'grab', 'idle'], climb: ['climb', 'idle'], slide: ['slide', 'walk'], attack: ['punch', 'attack', 'idle'] };
+  const aliases: Record<string, string[]> = { idle: ['idle'], run: ['run', 'walk'], jump: ['jump'], fall: ['fall', 'idle'], swing: ['swing'], climb: ['climb'], slide: ['fall', 'walk'], attack: ['punch', 'attack', 'idle'] };
   const candidates = aliases[state] ?? [state, 'idle'];
   const name = [...heroActions.keys()].find(key => candidates.some(alias => key.includes(alias))) ?? [...heroActions.keys()][0];
   if (!name || activeAnimation === name) return;
@@ -152,18 +152,29 @@ async function addLog(file: string, x: number, z: number, length: number, yaw: n
 async function buildForest() {
   const treeFiles = ['tree_optimised.glb', 'palm_optimised.glb', 'oak-tree.glb'];
   const jobs: Promise<void>[] = [];
-  for (let i = 0; i < 24; i++) {
-    const z = 7 - Math.floor(i / 2) * 7.3;
+  // Dense, staggered tree layers close the sightlines like a real rainforest.
+  for (let i = 0; i < 42; i++) {
+    const z = 8 - Math.floor(i / 2) * 4.35;
     const side = i % 2 === 0 ? -1 : 1;
-    const x = side * (5.5 + (i % 4) * 1.25);
+    const x = side * (5.0 + (i % 5) * 1.05);
     const file = treeFiles[i % treeFiles.length];
-    jobs.push(addAsset(file, x, z, 9.5 + (i % 3) * 1.2, (i * 0.71) % (Math.PI * 2)));
+    jobs.push(addAsset(file, x, z, 9.2 + (i % 4) * 1.15, (i * 0.71) % (Math.PI * 2)));
   }
-  for (let i = 0; i < 32; i++) {
-    const z = 4 - Math.floor(i / 2) * 5.8;
+  // Layered understory: ferns, broad-leaf plants, bamboo and low shrubs.
+  for (let i = 0; i < 88; i++) {
+    const z = 7 - random() * 91;
     const side = i % 2 === 0 ? -1 : 1;
-    const x = side * (2.7 + (i % 3) * 1.1);
-    jobs.push(addAsset(i % 3 === 0 ? 'monstera.glb' : 'fern.glb', x, z, 1.1 + (i % 3) * 0.25, i * 0.8));
+    const x = side * (2.8 + random() * 5.6);
+    const pick = i % 5;
+    const file = pick === 0 ? 'monstera.glb' : pick === 1 ? 'bamboo-clump.glb' : pick === 2 ? 'berry-bush.glb' : 'fern.glb';
+    const height = pick === 0 ? 1.35 : pick === 1 ? 2.2 : pick === 2 ? 0.9 : 1.25;
+    jobs.push(addAsset(file, x, z, height, random() * Math.PI * 2));
+  }
+  // Ground-cover tufts fill gaps between the larger plants.
+  for (let i = 0; i < 34; i++) {
+    const z = 7 - random() * 90;
+    const x = (random() - 0.5) * 15;
+    jobs.push(addAsset('grass-tuft.glb', x, z, 0.48 + random() * 0.28, random() * Math.PI * 2));
   }
   // Exposed rock shelves, outcrop edges and natural stepping surfaces.
   for (let i = 0; i < rockShelves.length; i++) {
@@ -307,11 +318,16 @@ function updatePad(event: PointerEvent) {
 }
 movePad.addEventListener('pointerdown', event => {
   event.preventDefault();
+  event.stopPropagation();
   padPointer = event.pointerId;
   movePad.setPointerCapture(event.pointerId);
   updatePad(event);
 });
-movePad.addEventListener('pointermove', event => { if (event.pointerId === padPointer) updatePad(event); });
+movePad.addEventListener('pointermove', event => {
+  if (event.pointerId !== padPointer) return;
+  event.preventDefault();
+  updatePad(event);
+});
 function releasePad(event: PointerEvent) {
   if (event.pointerId !== padPointer) return;
   padPointer = null; moveInput.x = 0; moveInput.y = 0;
