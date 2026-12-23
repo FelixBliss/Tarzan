@@ -368,7 +368,7 @@ function updatePlayer(dt: number) {
     coins = 1;
     document.querySelector('#coin-count')!.textContent = String(coins);
   }
-  for (let i = storyStage + 1; i < storyStages.length; i++) {
+  for (let i = storyStage + 1; i < 3; i++) {
     if (player.z <= storyStages[i].z) {
       storyStage = i;
       const mission = document.querySelector<HTMLElement>('#mission-title');
@@ -382,6 +382,25 @@ function updatePlayer(dt: number) {
   const gorillaDistance = Math.hypot(player.x - 4.2, player.z + 72);
   const gorillaAction = document.querySelector<HTMLButtonElement>('#attack-action');
   if (gorillaAction) gorillaAction.hidden = gorillaTrusted || gorillaDistance > 5.2;
+  if (!gorillaTrusted && gorillaDistance <= 5.2 && storyStage < 3) {
+    storyStage = 3;
+    const mission = document.querySelector<HTMLElement>('#mission-title');
+    const detail = document.querySelector<HTMLElement>('#mission-detail');
+    if (mission) mission.textContent = 'A NEW FRIEND';
+    if (detail) detail.textContent = 'Approach slowly and offer your hand.';
+    storyPromptUntil = performance.now() + 5000;
+  }
+  if (gorillaTrusted && storyStage < 4 && player.z < -75) {
+    storyStage = 4;
+    const mission = document.querySelector<HTMLElement>('#mission-title');
+    const detail = document.querySelector<HTMLElement>('#mission-detail');
+    if (mission) mission.textContent = 'FAMILY REFUGE';
+    if (detail) detail.textContent = 'You have reached the gorilla family refuge.';
+    storyPromptUntil = performance.now() + 7000;
+  }
+  const worldEdge = 14;
+  player.x = THREE.MathUtils.clamp(player.x, -worldEdge, worldEdge);
+  player.z = THREE.MathUtils.clamp(player.z, -88, 8);
   const missionPanel = document.querySelector<HTMLElement>('.mission-panel');
   if (missionPanel) missionPanel.classList.toggle('mission-active', performance.now() < storyPromptUntil);
 }
