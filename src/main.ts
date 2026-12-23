@@ -77,10 +77,11 @@ async function loadHero() {
   }
 }
 function animateHero(state: string) {
-  if (!heroMixer || activeAnimation === state) return;
-  const aliases: Record<string, string[]> = { idle: ['idle'], run: ['run', 'walk'], jump: ['jump'], fall: ['fall'], swing: ['swing', 'grab'], climb: ['climb'], slide: ['fall', 'slide'], attack: ['punch', 'attack'] };
-  const name = [...heroActions.keys()].find(key => (aliases[state] ?? [state]).some(alias => key.includes(alias)));
-  if (!name) return;
+  if (!heroMixer) return;
+  const aliases: Record<string, string[]> = { idle: ['idle'], run: ['run', 'walk'], jump: ['jump', 'run', 'walk'], fall: ['fall', 'idle'], swing: ['swing', 'grab', 'idle'], climb: ['climb', 'idle'], slide: ['slide', 'walk'], attack: ['punch', 'attack', 'idle'] };
+  const candidates = aliases[state] ?? [state, 'idle'];
+  const name = [...heroActions.keys()].find(key => candidates.some(alias => key.includes(alias))) ?? [...heroActions.keys()][0];
+  if (!name || activeAnimation === name) return;
   heroActions.get(name)!.reset().fadeIn(0.16).play();
   heroActions.get(activeAnimation)?.fadeOut(0.16);
   activeAnimation = name;
