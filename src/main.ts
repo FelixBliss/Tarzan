@@ -57,25 +57,11 @@ function fitHeight(object: THREE.Object3D, height: number) {
   if (size.y > 0) object.scale.multiplyScalar(height / size.y);
   object.updateMatrixWorld(true);
 }
-const staticAssets = [
-  { file: 'tree_optimised.glb', height: 12, scale: 1 },
-  { file: 'palm_optimised.glb', height: 10, scale: 1 },
-  { file: 'oak-tree.glb', height: 11, scale: 1 },
-  { file: 'fern.glb', height: 1.7, scale: 1 },
-  { file: 'monstera.glb', height: 1.5, scale: 1 },
-  { file: 'mossy-boulders.glb', height: 2.2, scale: 1 },
-  { file: 'fallen-log.glb', height: 1.2, scale: 1 },
-  { file: 'lod0.glb', height: 8, scale: 1 },
-  { file: 'lod0 (1).glb', height: 7, scale: 1 },
-  { file: 'plane-wreck.glb', height: 4, scale: 1 },
-  { file: 'mountain-gorilla-small.glb', height: 2.2, scale: 1 }
-];
 const hero = new THREE.Group();
 scene.add(hero);
 let heroMixer: THREE.AnimationMixer | null = null;
 const heroActions = new Map<string, THREE.AnimationAction>();
 let activeAnimation = '';
-let heroReady = false;
 let currentScreen = 'home-screen';
 
 async function loadHero() {
@@ -88,7 +74,6 @@ async function loadHero() {
     for (const clip of gltf.animations) heroActions.set(clip.name.toLowerCase(), heroMixer.clipAction(clip));
     const idle = [...heroActions.keys()].find(name => name.includes('idle')) ?? heroActions.keys().next().value;
     if (idle) { heroActions.get(idle)!.play(); activeAnimation = idle; }
-    heroReady = true;
   } catch (error) {
     console.warn('Hero model could not be loaded', error);
   }
@@ -147,7 +132,6 @@ const player = { x: 0, y: 0, z: 5, yaw: 0, verticalVelocity: 0, grounded: true, 
 const moveInput = { x: 0, y: 0 };
 let coins = 0;
 let lastFrame = performance.now();
-let jumpCooldown = 0;
 let climbTime = 0;
 const ropeLineGeometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
 const ropeLine = new THREE.Line(ropeLineGeometry, new THREE.LineBasicMaterial({ color: 0xb7a06d }));
