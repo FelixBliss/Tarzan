@@ -125,6 +125,12 @@ let goalZ = -78;
 let checkpointZ = 5;
 let missionHits = 0;
 let collisionCooldown = 0;
+let gemsCollected = 0;
+let gemsTotal = 0;
+let vineHealth = 3;
+let pendingRestart = false;
+const gems: { mesh: THREE.Mesh; taken: boolean }[] = [];
+const gemMat = new THREE.MeshStandardMaterial({ color: 0xf2c14e, emissive: 0x4a3200, roughness: 0.35 });
 anchors.forEach(anchor => {
   const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([anchor.clone().add(new THREE.Vector3(0, 5, 0)), anchor]), vineMat);
   scene.add(line); vines.push(line);
@@ -177,6 +183,17 @@ let lastPointer = new THREE.Vector2();
 let lastTime = performance.now();
 
 function setStatus(message: string) { if (statusEl) statusEl.textContent = message; }
+function updateHud() {
+  const gemEl = document.querySelector('#gem-count');
+  if (gemEl) gemEl.textContent = gemsCollected + ' / ' + gemsTotal;
+  document.querySelectorAll<HTMLElement>('#vine-health i').forEach((segment, index) => segment.classList.toggle('lost', index >= vineHealth));
+}
+function takeHit() {
+  missionHits++;
+  vineHealth = Math.max(0, vineHealth - 1);
+  updateHud();
+  if (vineHealth === 0) { pendingRestart = true; setStatus('The vine snapped, the mission restarts'); }
+}
 function addCourseBox(x: number, y: number, z: number, hx: number, hy: number, hz: number) {
   if (!physicsWorld) return;
   const body = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, y, z));
@@ -284,6 +301,7 @@ window.addEventListener('pointermove', e => {
 });
 
 function update(dt: number) {
+  if (pendingRestart) { pendingRestart = false; beginMission(); return; }
   heroMixer.current?.update(dt);
   if (currentScreenId !== 'gameplay-screen' || !missionActive) {
     ground.visible = true;
@@ -327,7 +345,7 @@ function update(dt: number) {
     const distance = enemy.group.position.distanceTo(player.position);
     if (distance < 9) { enemy.group.position.x = THREE.MathUtils.damp(enemy.group.position.x, player.position.x, 1.5, dt); enemy.group.position.z = THREE.MathUtils.damp(enemy.group.position.z, player.position.z - 1.8, 1.2, dt); }
     if (distance < 1.2 && collisionCooldown === 0) {
-      missionHits++; collisionCooldown = 1.1; player.position.set(0, 0, checkpointZ);
+      takeHit(); collisionCooldown = 1.1; player.position.set(0, 0, checkpointZ);
       swinging = false; activeVine = -1; clearSwingJoint();
       if (playerBody) { playerBody.setTranslation({ x: 0, y: PLAYER_BODY_OFFSET, z: checkpointZ }, true); playerBody.setLinvel({ x: 0, y: 0, z: 0 }, true); }
       setStatus('Guard strike — return to the checkpoint');
@@ -343,15 +361,22 @@ function update(dt: number) {
       return dx < zone.width * .5 && dz < zone.depth * .5 && player.position.y < 1.25;
     });
     if (hit) {
-      missionHits++; collisionCooldown = 1.1; player.position.set(0, 0, checkpointZ);
+      takeHit(); collisionCooldown = 1.1; player.position.set(0, 0, checkpointZ);
       if (playerBody) { playerBody.setTranslation({ x: 0, y: PLAYER_BODY_OFFSET, z: checkpointZ }, true); playerBody.setLinvel({ x: 0, y: 0, z: 0 }, true); }
       velocity.set(0, 0, 0); swinging = false; activeVine = -1; clearSwingJoint();
       setStatus(hit.kind === 'branch-under' ? 'Duck beneath low branches' : 'Obstacle hit — back to the trail checkpoint');
     }
   }
   if (player.position.y < -5) {
-    missionHits++; player.position.set(0, 0, checkpointZ);
+    takeHit(); player.position.set(0, 0, checkpointZ);
     if (playerBody) { playerBody.setTranslation({ x: 0, y: PLAYER_BODY_OFFSET, z: checkpointZ }, true); playerBody.setLinvel({ x: 0, y: 0, z: 0 }, true); }
+  }
+  for (const gem of gems) {
+    if (gem.taken) continue;
+    gem.mesh.rotation.y += dt * 3;
+    if (gem.mesh.position.distanceTo(player.position.clone().add(new THREE.Vector3(0, 1, 0))) < 1.0) {
+      gem.taken = true; gem.mesh.visible = false; gemsCollected++; updateHud();
+    }
   }
   const remaining = Math.max(0, Math.ceil(Math.abs(player.position.z - goalZ)));
   const objective = document.querySelector('#game-objective');
@@ -471,6 +496,16 @@ function buildMissionCourse() {
   missionCourse.clear();
   hazardZones.length = 0;
   enemies.length = 0;
+  gems.length = 0;
+  gemsCollected = 0;
+  for (let i = 0; i < 18; i++) {
+    const z = -6 - i * 4;
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), gemMat);
+    gem.position.set([-1.2, 0, 1.2][i % 3], i % 4 === 3 ? 2.1 : 1.15, z);
+    missionCourse.add(gem);
+    gems.push({ mesh: gem, taken: false });
+  }
+  gemsTotal = gems.length;
   goalZ = -78;
   checkpointZ = 5;
   const deckColors = [0x75502d, 0x66502c, 0x5d4930, 0x6b5635, 0x62503a, 0x75502d];
@@ -484,6 +519,9 @@ function buildMissionCourse() {
     deck.position.set(0, 0.1, z);
     deck.receiveShadow = true;
     missionCourse.add(deck);
+    const mossTop = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.06, 7.5), mossMat);
+    mossTop.position.set(0, 0.23, z);
+    missionCourse.add(mossTop);
     addCourseBox(0, 0.1, z, 2.3, .11, 3.9);
     for (let x = -1.7; x <= 1.7; x += 3.4) {
       const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 7.8), ropeMaterial);
@@ -606,6 +644,9 @@ function completeMission() {
   else if (selectedChapter < chapters.length - 1) unlockedMissions.add((selectedChapter + 1) + '-0');
   const continueButton = document.querySelector<HTMLButtonElement>('#results-continue');
   if (continueButton) continueButton.dataset.next = selectedMission < chapters[selectedChapter].missions.length - 1 ? 'missions-screen' : 'world-screen';
+  const percent = gemsTotal > 0 ? Math.round((gemsCollected / gemsTotal) * 100) : 100;
+  const gemResult = document.querySelector('#result-gems');
+  if (gemResult) gemResult.textContent = gemsCollected + ' OF ' + gemsTotal + ' TOKENS · ' + percent + '%';
   showScreen('results-screen');
 }
 const screens = Array.from(document.querySelectorAll<HTMLElement>('.screen'));
@@ -656,6 +697,9 @@ function beginMission() {
   missionActive = true;
   missionHits = 0;
   missionReward = 0;
+  vineHealth = 3;
+  pendingRestart = false;
+  updateHud();
   player.position.set(0, 0, 5);
   velocity.set(0, 0, 0);
   if (playerBody) { playerBody.setTranslation({ x: 0, y: PLAYER_BODY_OFFSET, z: 5 }, true); playerBody.setLinvel({ x: 0, y: 0, z: 0 }, true); }
