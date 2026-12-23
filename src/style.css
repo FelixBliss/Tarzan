@@ -21,3 +21,5 @@
 
 /* Let the 3D canvas receive swipe gestures between visible controls */
 #interface{pointer-events:none}.screen.active button,.screen.active .mission-list,.screen.active .world-map{pointer-events:auto}.game-top,.game-bottom{pointer-events:none}.game-top button,.action-cluster button{pointer-events:auto}
+.gem-hud{font:800 10px Manrope,sans-serif;letter-spacing:.1em;color:#f2c14e;text-shadow:0 2px 5px #000;white-space:nowrap}.gem-hud b{font-size:12px}
+.vine-health{display:flex;gap:4px;align-items:center}.vine-health i{width:26px;height:9px;border-radius:5px;background:linear-gradient(90deg,#7bb34a,#3f7a2c);box-shadow:inset 0 1px #fff4,0 2px 4px #000}.vine-health i.lost{background:#3a2a1a;opacity:.6}
