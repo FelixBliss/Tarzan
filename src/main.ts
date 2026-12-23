@@ -28,14 +28,53 @@ fill.position.set(18, 12, -18);
 scene.add(fill);
 
 const mat = (color: number, roughness = 1) => new THREE.MeshStandardMaterial({ color, roughness });
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), mat(0x293b25));
-ground.rotation.x = -Math.PI / 2;
-ground.position.y = -0.12;
+const rockShelves = [
+  { x: -1.8, z: -29, width: 5.8, length: 9.5, height: 1.35 },
+  { x: 2.1, z: -48, width: 6.2, length: 10.5, height: 1.8 },
+  { x: -1.2, z: -66, width: 7.2, length: 10, height: 1.25 }
+];
+function groundHeightAt(x: number, z: number) {
+  let h = 0.035 * Math.sin(x * 1.7 + z * 0.23) + 0.025 * Math.cos(z * 1.35 - x);
+  for (const shelf of rockShelves) {
+    const dx = (x - shelf.x) / (shelf.width * 0.62);
+    const dz = (z - shelf.z) / (shelf.length * 0.62);
+    const influence = Math.exp(-2.2 * (dx * dx + dz * dz));
+    h += shelf.height * influence;
+  }
+  return h;
+}
+// One continuous, gently uneven forest floor. There is deliberately no road or cleared track.
+const groundGeometry = new THREE.PlaneGeometry(220, 220, 180, 180);
+const groundPositions = groundGeometry.attributes.position as THREE.BufferAttribute;
+for (let i = 0; i < groundPositions.count; i++) {
+  const x = groundPositions.getX(i);
+  const z = -groundPositions.getY(i);
+  groundPositions.setZ(i, groundHeightAt(x, z));
+}
+groundGeometry.rotateX(-Math.PI / 2);
+groundGeometry.computeVertexNormals();
+const ground = new THREE.Mesh(groundGeometry, new THREE.MeshStandardMaterial({ color: 0x35432a, roughness: 1 }));
+ground.position.y = -0.04;
 scene.add(ground);
-const trail = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 180), mat(0x4a3b27));
-trail.rotation.x = -Math.PI / 2;
-trail.position.set(0, -0.09, -65);
-scene.add(trail);
+
+// Leaf litter: overlapping, irregular patches break up every exposed patch of soil.
+const litterMaterials = [0x59613a, 0x777044, 0x3f512e, 0x806d43, 0x465936].map(color =>
+  new THREE.MeshStandardMaterial({ color, roughness: 1, side: THREE.DoubleSide }));
+const litterGeometry = new THREE.SphereGeometry(1, 6, 4);
+let seed = 4817;
+const random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+const litter = new THREE.Group();
+for (let i = 0; i < 520; i++) {
+  const x = (random() - 0.5) * 34;
+  const z = 8 - random() * 94;
+  const leaf = new THREE.Mesh(litterGeometry, litterMaterials[i % litterMaterials.length]);
+  leaf.position.set(x, groundHeightAt(x, z) + 0.025 + random() * 0.035, z);
+  leaf.scale.set(0.12 + random() * 0.22, 0.018, 0.07 + random() * 0.16);
+  leaf.rotation.y = random() * Math.PI;
+  leaf.rotation.z = (random() - 0.5) * 0.3;
+  litter.add(leaf);
+}
+scene.add(litter);
 
 const cache = new Map<string, Promise<THREE.Group | null>>();
 async function model(file: string): Promise<THREE.Group | null> {
@@ -93,7 +132,20 @@ async function addAsset(file: string, x: number, z: number, height: number, yaw 
   const object = await model(file);
   if (!object) return;
   fitHeight(object, height);
-  object.position.set(x, 0, z);
+  object.position.set(x, groundHeightAt(x, z), z);
+  object.rotation.y = yaw;
+  scene.add(object);
+  forestObjects.push(object);
+}
+async function addLog(file: string, x: number, z: number, length: number, yaw: number, lift = 0.12) {
+  const object = await model(file);
+  if (!object) return;
+  object.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(object);
+  const size = bounds.getSize(new THREE.Vector3());
+  const horizontalLength = Math.max(size.x, size.z);
+  if (horizontalLength > 0) object.scale.multiplyScalar(length / horizontalLength);
+  object.position.set(x, groundHeightAt(x, z) + lift, z);
   object.rotation.y = yaw;
   scene.add(object);
   forestObjects.push(object);
@@ -114,10 +166,20 @@ async function buildForest() {
     const x = side * (2.7 + (i % 3) * 1.1);
     jobs.push(addAsset(i % 3 === 0 ? 'monstera.glb' : 'fern.glb', x, z, 1.1 + (i % 3) * 0.25, i * 0.8));
   }
-  for (let i = 0; i < 9; i++) {
-    const z = -10 - i * 7.5;
-    jobs.push(addAsset('mossy-boulders.glb', i % 2 ? 4.1 : -4.1, z, 1.7, i));
+  // Exposed rock shelves, outcrop edges and natural stepping surfaces.
+  for (let i = 0; i < rockShelves.length; i++) {
+    const shelf = rockShelves[i];
+    jobs.push(addAsset('mossy-boulders.glb', shelf.x - 2.2, shelf.z - 1.2, 2.5, i * 0.73));
+    jobs.push(addAsset('mossy-boulders.glb', shelf.x + 2.1, shelf.z + 1.6, 2.1, i * 1.13));
   }
+  // Fallen trunks lie across the natural route; they are not road barriers.
+  jobs.push(addLog('fallen-log.glb', -1.5, -16, 6.4, 0.42, 0.16));
+  jobs.push(addLog('fallen-oak-log.glb', 1.1, -31, 5.8, -0.28, 0.32));
+  jobs.push(addLog('fallen-log.glb', 2.2, -50, 6.8, 0.2, 0.38));
+  jobs.push(addLog('fallen-oak-log.glb', -1.4, -67, 5.6, 0.55, 0.2));
+  jobs.push(addAsset('broken-tree-stump.glb', -3.7, -25, 1.5, 0.4));
+  jobs.push(addAsset('tree-stump.glb', 4.0, -45, 1.35, 1.1));
+  jobs.push(addAsset('broken-tree-stump.glb', -4.2, -61, 1.6, 2.0));
   for (let i = 0; i < ropeAnchors.length; i++) {
     const anchor = ropeAnchors[i];
     jobs.push(addAsset(i === 0 ? 'lod0.glb' : 'lod0 (1).glb', anchor.x, anchor.z, 7.2, i * 0.6));
@@ -279,7 +341,7 @@ gestureLayer.addEventListener('pointerup', event => {
 gestureLayer.addEventListener('pointercancel', event => gestures.delete(event.pointerId));
 
 function startGame() {
-  player.x = 0; player.y = 0; player.z = 1.5; player.yaw = 0;
+  player.x = 0; player.z = 1.5; player.y = groundHeightAt(0, player.z); player.yaw = 0;
   storyStage = -1;
   gorillaTrusted = false;
   document.querySelector<HTMLButtonElement>('#attack-action')!.hidden = true;
@@ -293,7 +355,7 @@ function startGame() {
   document.querySelector('#coin-count')!.textContent = '0';
   setSwingUI(false);
   ropeLine.visible = false;
-  hero.position.set(0, 0, 5);
+  hero.position.set(0, groundHeightAt(0, 5), 5);
   hero.rotation.y = 0;
   camera.position.set(0, 4.4, 10);
   screen('gameplay-screen');
@@ -316,7 +378,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-setting]').forEach(button =>
 
 function updatePlayer(dt: number) {
   if (currentScreen !== 'gameplay-screen') {
-    hero.position.set(0, 0, 1.4);
+    hero.position.set(0, groundHeightAt(0, 1.4), 1.4);
     hero.rotation.y = Math.sin(performance.now() * 0.00025) * 0.12;
     animateHero('idle');
     return;
