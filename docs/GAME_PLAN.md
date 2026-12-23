@@ -1,106 +1,121 @@
-# TARZAN — Android Game Development Plan
+# TARZAN — Android 3D Jungle Adventure Plan
 
 ## Product direction
-- Android only: ARM64, APK for testing and AAB for Play Store.
-- Genre: third-person 3D jungle action-adventure with mission-based progression.
-- Visual target: cinematic semi-realistic rainforest, scalable to mid-range Android hardware.
-- Initial download budget: target <=60 MB compressed package. Measure actual release artifacts; move later chapters/assets to optional downloads if needed.
-- Core differentiator: responsive momentum-based vine swinging and continuous traversal.
-- Use original characters, story, music and assets. Do not use protected Tarzan/Disney designs, film footage, music, logos or ripped game assets without permission.
+- Android-first, third-person 3D jungle action-adventure.
+- First public release: one complete, polished, replayable jungle level. Do not expand to multiple release levels until this one passes its quality gates.
+- Gameplay is free 3D exploration and traversal, not an endless runner. Authored chase sequences may appear as short set pieces inside missions.
+- Original protagonist, supporting characters, story, visual identity, UI, music and assets. The working project name is not a confirmed public release title.
+- Visual target: believable, atmospheric, semi-realistic tropical rainforest, optimized for mid-range Android hardware.
+- Core differentiator: responsive movement across real 3D terrain, branches, logs, hollow trunks and canopy routes, with momentum-based vine swinging.
+
+## Original story premise
+A five-year-old boy survives an aircraft crash deep in a vast rainforest. Separated from his family, he is discovered and protected by a female gorilla. He is gradually accepted by her gorilla family and learns to survive in the forest. As he grows, he learns to run, climb, jump, balance, swing, swim, explore and defend himself. The campaign follows his development and relationships with the forest, its wildlife and its dangers.
+
+This is an original adaptation premise, not a retelling of a specific Tarzan book or film. Create original names, designs, scenes, dialogue, music and character relationships. Do not copy protected Tarzan/Disney character designs, film scenes, logos, soundtrack, dialogue or ripped game assets. The gorilla family are characters, not generic enemies; wildlife behavior should be believable and not every animal should be hostile.
+
+## First-release scope
+The first release contains one complete playable level built around the opening story: **The Crash and the First Friend**.
+1. Aircraft crash site: introduce the child protagonist, movement and exploration.
+2. Forest trail: follow animal sounds and discover signs of nearby wildlife.
+3. First encounter: meet the protective gorilla and establish trust through a non-combat objective.
+4. Canopy lesson: learn to jump between safe logs/branches, climb a trunk and use a vine.
+5. Hollow tree passage: crouch/crawl through a hollow trunk and avoid roots, falling debris and other readable hazards.
+6. Family refuge: reach the gorilla family’s safe area and complete the level.
+
+These are mission beats/checkpoints within one authored level, not six separate release levels. Include optional coin routes, hidden collectibles and a small number of side objectives. Later childhood, adolescent/adult growth, additional regions, human expeditions, larger combat encounters and campaign chapters are future content, not release-one requirements.
+
+## Core gameplay
+- Free 3D movement over ground, logs, branches and authored traversal routes.
+- Walk, run, accelerate, brake, turn, jump, double/variable jump only if deliberately designed, fall and land.
+- Climb tagged tree trunks, roots and climbable surfaces.
+- Grab, hang, swing, pump, steer, release and catch another branch/vine while preserving momentum.
+- Slide down sloped branches/logs; crouch or crawl through hollow trunks and low passages.
+- Swim/wade only where the first level needs it; otherwise reserve full swimming for later levels.
+- Contextual interaction: inspect wreckage, collect objects, follow tracks, help wildlife and trigger story beats.
+- Combat is a later progression feature. Release one may include a simple defensive encounter only if it supports the story; do not make the gorilla family hostile targets.
+- Falling, damage, recovery, checkpoints, health and lives must have distinct rules.
+
+## Controls and camera
+- Landscape Android gameplay.
+- Left virtual joystick: movement and direction.
+- Right-side camera drag: camera orbit/aim, with adjustable sensitivity.
+- Contextual action controls: jump, grab/release, climb/interact and crouch/slide as context requires.
+- Third-person follow camera with collision avoidance, smoothing, anticipation and clear visibility of landing surfaces.
+- The character must move through the actual 3D world. Camera movement must never substitute for player movement.
+
+## Coins, missions and progression
+- Coins are persistent level rewards used for optional upgrades/unlocks; do not require purchases or real-money monetization.
+- Hidden routes and optional objectives award bonus coins.
+- Gems/rare tokens may be used as special completion rewards, not as mandatory progression gates.
+- Mission objectives, checkpoints and story triggers are data-driven.
+- Health represents damage capacity. Lives represent remaining full-run attempts or retries; do not merge these systems.
+- Results show completion, objectives, collectibles, time/rating where appropriate, and replay.
+- First release should be fully playable offline.
 
 ## Technology
-- TypeScript + Three.js for rendering and scene management.
-- Rapier 3D for rigid-body physics, collision and physical interactions.
-- Custom swing controller layered over physics constraints for stable vine traversal.
+- TypeScript + Three.js for rendering, scene graph, animation and UI integration.
+- Rapier 3D for collision, rigid bodies, triggers and physical interactions.
+- Custom traversal controller layered over physics for stable vine swinging, momentum, release and catch.
 - Vite for development and production builds.
 - Capacitor for Android packaging and native lifecycle integration.
-- GLB/glTF models and animation; KTX2/Basis textures; Meshopt compression.
+- GLB/glTF for characters, environments, props and animation; KTX2/Basis textures and Meshopt compression where supported.
+- Blender for model cleanup, rigging, retargeting and export.
+- gltf-transform for optimization.
 - GitHub Actions for automated checks. Android signing credentials belong in repository secrets, never source control.
 
-## Design pillars
-1. Excellent traversal: swing, release, catch, climb, jump and land.
-2. Mission-led exploration: objectives, clues, rescues, stealth and environmental puzzles.
-3. Living jungle: vegetation, wind, wildlife, water, ambience and weather.
-4. Mobile-first controls: movement stick, camera drag and contextual action buttons.
-5. Performance: LOD, instancing, culling, texture budgets and scalable quality.
+## Art direction
+- Dense tropical rainforest, giant broadleaf trees, banyan roots, kapok-like trunks, palms, vines, layered canopy, mossy logs, ferns, humid mist and shafts of warm light.
+- Believable 3D geometry and depth; avoid a flat 2D scene or generic primitive-only forest.
+- Strong character silhouette and readable poses at phone size.
+- Original child protagonist for the opening story. Later age variants (older child/adolescent/adult) must be designed as original compatible characters; the exact age progression and whether the first release includes a time jump remain open.
+- Gorilla family: expressive, anatomically plausible models with distinct size/age variants and non-hostile social animations.
 
-## Campaign
-- Prologue — The Awakening: movement tutorial and first vine.
-- Chapter 1 — The Great Canopy: branch routes, swing chains and canopy traversal.
-- Chapter 2 — River of Danger: rapids, rocks, wildlife threat and water crossings.
-- Chapter 3 — The Strangers: observe an expedition camp, stealth and clue discovery.
-- Chapter 4 — Lost Ruins: environmental puzzles, traps and rescue objectives.
-- Chapter 5 — Heart of the Jungle: multi-stage rescue and campaign finale.
-Each chapter has short missions, primary objectives, optional discoveries, checkpoints and completion ratings.
+## Asset pipeline and licensing
+- Primary formats: GLB for models/rigged characters/animations; PNG or KTX2 for UI/texture sources; HDR/EXR only where runtime budget allows; OGG for audio.
+- Prefer original Blender assets or individually verified CC0/CC-BY assets with commercial-use rights confirmed.
+- Verify the exact license of every downloaded file at the source, including redistribution in a packaged mobile game, modification, attribution, and any restrictions.
+- Record creator, source URL, exact license and license URL, attribution, commercial-use permission, date checked, local path, modifications, file size, triangle count, texture sizes, rig and animation details in `ASSET_CREDITS.md`.
+- Keep source license/readme files with each downloaded pack. Do not accept a collection-level license as proof for every file unless it explicitly covers all included files.
+- Paid assets require explicit user approval before purchase.
+- No AI-generated or third-party asset enters the build until its usage and redistribution terms are verified.
+- Asset candidates are not approved assets until the file is downloaded, integrity-checked, opened and inspected.
 
-## Gameplay systems
-- Third-person controller: acceleration, braking, slope handling, jump buffering, coyote time, landing recovery and animation state.
-- Swinging: reachable anchor detection, rope length, gravity-driven pendulum motion, steering, pumping, momentum-preserving release, air steering, catch windows and landing.
-- Traversal: climbable surfaces, branch balance zones, vaults, slides, swimming and contextual interactions.
-- Camera: collision-aware follow, smoothing, recentering and adjustable sensitivity.
-- Missions: objective graph, triggers, checkpoints, save state, rewards and progression.
-- AI: wildlife routines, threat perception, patrol/search states and stealth.
-- Content: clues, collectibles, rescue targets, hazards and puzzles.
-- Audio: spatial ambience, foliage, water, animal calls and adaptive music.
+## Performance and package targets
+- First release package target: <=60 MB compressed, measured on the actual APK/AAB; this is a target, not a guarantee.
+- 30 FPS minimum on the selected baseline Android device; 60 FPS goal on stronger devices.
+- Aim for <=150,000 visible scene triangles as an initial ceiling, then profile rather than treating it as a hard quality limit.
+- Use LODs, instancing, frustum/occlusion culling, texture atlases, KTX2/Basis, Meshopt, pooled effects and limited real-time shadow casters.
+- Establish baseline phone, memory, thermal, startup and battery measurements before locking assets.
+- First level assets must be local and available offline.
 
-## Art and asset pipeline
-- Create original hero and creature models or use properly licensed assets.
-- Potential sources: Blender-made original assets; Poly Haven and Kenney where the specific asset license permits use; Sketchfab only after checking each model's license; paid marketplaces only after verifying mobile redistribution rights.
-- Never assume an asset is free for commercial use. Record creator, source, exact license, attribution and modifications in ASSET_CREDITS.md.
-- Modular kits: tree trunks, canopy branches, roots, rocks, foliage, vines, camp props, ruins and river pieces.
-- Hero GLB animation set: idle, run, jump, fall, grab, swing, release, climb, land and interact.
-- Textures: 512–2048 px according to importance; KTX2/Basis compression; atlases where useful.
-- Geometry: GLB + Meshopt; LOD variants; instanced foliage; avoid excessive transparent overdraw.
+## Milestones and gates
+### M0 — Story, scope and asset specification
+- [x] Confirm 3D adventure rather than endless runner.
+- [x] Confirm one-level first release.
+- [x] Confirm original protagonist and original story direction.
+- [ ] Finalize first-level storyboard, objective graph and child hero design.
+- [ ] Complete A–Z asset inventory and asset register.
+### M1 — Asset collection and verification
+- [ ] Source hero and gorilla-family models.
+- [ ] Source/prepare compatible locomotion and traversal animations.
+- [ ] Source tropical environment kit, branches, logs, vines and hollow trunks.
+- [ ] Source first-level props, collectibles, UI and sound.
+- Acceptance: every required asset file opens, matches its intended use, performs within budget and has a verified commercial-use license.
+### M2 — Traversal prototype
+- [ ] Validate movement, jump, climb, hang, swing, release, catch, slide and landing.
+- Acceptance: reliable touch-controlled traversal on a physical Android phone.
+### M3 — First-level vertical slice
+- [ ] Build the aircraft crash, forest trail, gorilla encounter, canopy lesson, hollow-tree passage and family refuge as one continuous level.
+- [ ] Add coins, optional objectives, checkpoints, health/lives and results.
+- Acceptance: a new player can complete the level, understand the story and replay it.
+### M4 — Polish and Android release
+- [ ] Optimize models, textures, lighting, audio and controls.
+- [ ] Test on at least three Android devices, including the baseline device.
+- [ ] Package with Capacitor, test offline, profile thermal/memory/frame time and prepare store materials.
+- Acceptance: no critical crashes, verified asset register, stable 30 FPS baseline target and measured package size.
 
-## Android UX
-- Landscape gameplay.
-- Left virtual joystick for movement; right-side drag for camera.
-- Contextual jump, grab/release and climb/action buttons.
-- Pause, objective, settings and accessibility.
-- Android back button, pause/resume, audio focus and safe-area handling.
-- First playable mission should work offline.
-
-## Performance and size
-- Initial download target <=60 MB; verify actual APK/AAB after each release build.
-- Keep first mission assets local; later chapter packs may download on demand.
-- Target 30 FPS minimum on baseline devices and 60 FPS on capable devices.
-- Dynamic resolution and quality tiers; cap pixel ratio; limit real-time shadow casters; bake static lighting where practical.
-- Frustum/occlusion culling, LOD, instancing, pooled effects, compressed audio and texture atlases.
-- Profile physical Android devices: startup, memory, frame time, thermal throttling and battery.
-
-## Milestones and acceptance criteria
-### M0 — Repository and foundation
-- [x] Create private GitHub repository.
-- [ ] Add architecture, roadmap, asset policy and build instructions.
-- [ ] Add TypeScript/Vite app scaffold and CI checks.
-### M1 — Playable traversal prototype
-- [ ] Third-person camera and player movement.
-- [ ] Jump, fall and land.
-- [ ] Vine anchor detection and swing/release.
-- [ ] Touch controls and Android shell.
-- Acceptance: move, jump, attach, swing, release and land in a test arena on a real Android phone.
-### M2 — Swing quality
-- [ ] Momentum tuning, steering, pumping and air control.
-- [ ] Vine-to-vine catch and animation transitions.
-- [ ] Camera anticipation and collision.
-- Acceptance: repeatable multi-vine traversal without disorientation or physics instability.
-### M3 — Vertical slice
-- [ ] One polished jungle environment, river hazard, mission and checkpoint.
-- [ ] Hero animation set, sound and UI.
-- Acceptance: 10–15 minute playable mission with clear objective and completion.
-### M4 — Campaign systems
-- [ ] Mission framework, save/progression, wildlife, stealth, clues, rescues and puzzles.
-### M5 — Content production
-- [ ] Build chapters and original assets; maintain asset credits and size budgets.
-### M6 — Android optimization and release
-- [ ] Device compatibility, profiling, crash handling, privacy disclosures, signed AAB and store assets.
-
-## Immediate next actions
-1. Complete the starter prototype and automated checks.
-2. Replace placeholder geometry with licensed/original GLB hero and jungle assets.
-3. Integrate Rapier and validate character/rope physics.
-4. Package with Capacitor and test on a physical Android device.
-5. Measure actual install size and performance before expanding content.
+## Current work boundary
+The present task is planning and asset sourcing only. Do not begin new gameplay implementation, modify game code, deploy, purchase assets or expand the release scope until the user explicitly authorizes it.
 
 ## Definition of done
-A release must build reproducibly, run on a physical Android device, pass traversal and mission tests, meet measured size/performance targets or document an approved exception, and contain only assets with verified licenses.
+Release one is complete when the single opening level is fully playable offline on supported Android devices, its story and objectives are understandable, traversal feels reliable, coins/checkpoints/health/lives/results work, performance has been measured, and every included asset has a verified license record.
