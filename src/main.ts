@@ -362,7 +362,7 @@ function updatePlayer(dt: number) {
       const detail = document.querySelector<HTMLElement>('#mission-detail');
       if (mission) mission.textContent = storyStages[i].title;
       if (detail) detail.textContent = storyStages[i].detail;
-      storyPromptUntil = now + 5000;
+      storyPromptUntil = performance.now() + 5000;
       break;
     }
   }
