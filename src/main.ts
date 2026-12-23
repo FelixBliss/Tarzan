@@ -116,6 +116,7 @@ scene.add(hero);
 let heroMixer: THREE.AnimationMixer | null = null;
 const heroActions = new Map<string, THREE.AnimationAction>();
 let activeAnimation = '';
+const crawlBones = new Map<string, { bone: THREE.Bone; base: THREE.Quaternion }>();
 let currentScreen = 'home-screen';
 
 async function loadHero() {
@@ -132,11 +133,17 @@ async function loadHero() {
   if (!gltf?.scene || gltf.scene.children.length === 0) throw new Error('No usable character model was found');
   const character = gltf.scene;
   fitHeight(character, 2.05);
+  // This GLB faces opposite to the gameplay forward axis; correct the model, not the controls.
+  character.rotation.y = Math.PI;
   const bounds = new THREE.Box3().setFromObject(character);
   const center = bounds.getCenter(new THREE.Vector3());
   character.position.x -= center.x;
   character.position.z -= center.z;
   character.position.y -= bounds.min.y;
+  crawlBones.clear();
+  character.traverse(node => {
+    if ((node as THREE.Bone).isBone) crawlBones.set(node.name.toLowerCase(), { bone: node as THREE.Bone, base: node.quaternion.clone() });
+  });
   hero.add(character);
   if (gltf.animations.length) {
     heroMixer = new THREE.AnimationMixer(character);
@@ -151,6 +158,37 @@ async function loadHero() {
   }
   console.info('Tarzan character loaded from', selectedFile, 'with', gltf.animations.length, 'animation clips.');
 }
+function applyCrawlPose(now: number) {
+  if (!crawlBones.size) return;
+  const phase = now * 0.0105;
+  const gait = Math.sin(phase);
+  const opposite = Math.sin(phase + Math.PI);
+  const pose: Record<string, [number, number, number]> = {
+    'bip02 pelvis': [-0.34, 0, 0],
+    'bip02 spine': [-0.62, 0, 0],
+    'bip02 spine1': [-0.38, 0, 0],
+    'bip02 spine2': [-0.18, 0, 0],
+    'bip02 neck': [0.18, 0, 0],
+    'bip02 head': [0.12, 0, 0],
+    'bip02 l upperarm': [0.82 + gait * 0.20, 0, -0.12],
+    'bip02 r upperarm': [0.82 + opposite * 0.20, 0, 0.12],
+    'bip02 l forearm': [-1.05, 0, 0],
+    'bip02 r forearm': [-1.05, 0, 0],
+    'bip02 l thigh': [-0.55 + opposite * 0.22, 0, 0],
+    'bip02 r thigh': [-0.55 + gait * 0.22, 0, 0],
+    'bip02 l calf': [0.88, 0, 0],
+    'bip02 r calf': [0.88, 0, 0]
+  };
+  for (const [name, entry] of crawlBones) {
+    const angles = pose[name];
+    if (!angles) continue;
+    const delta = new THREE.Quaternion().setFromEuler(new THREE.Euler(
+      angles[0], angles[1], angles[2], 'XYZ'
+    ));
+    entry.bone.quaternion.copy(entry.base).multiply(delta);
+  }
+}
+
 function animateHero(state: string) {
   if (!heroMixer) return;
   const aliases: Record<string, string[]> = { idle: ['idle'], crawl: ['crawl', 'crouch', 'quadruped', 'walk', 'run'], run: ['crawl', 'walk', 'run'], jump: ['jump'], fall: ['fall', 'idle'], swing: ['swing'], climb: ['climb'], slide: ['slide', 'crawl', 'walk'], attack: ['punch', 'attack', 'idle'] };
@@ -496,7 +534,7 @@ function startGame() {
   document.querySelector('#coin-count')!.textContent = '0';
   setSwingUI(false);
   ropeLine.visible = false;
-  hero.position.set(0, groundHeightAt(0, 5), 5);
+  hero.position.set(0, groundHeightAt(0, 5) + 0.22, 5);
   hero.rotation.y = 0;
   camera.position.set(0, 4.4, 10);
   screen('gameplay-screen');
@@ -519,7 +557,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-setting]').forEach(button =>
 
 function updatePlayer(dt: number) {
   if (currentScreen !== 'gameplay-screen') {
-    hero.position.set(0, groundHeightAt(0, 1.4), 1.4);
+    hero.position.set(0, groundHeightAt(0, 1.4) + 0.22, 1.4);
     hero.rotation.y = Math.sin(performance.now() * 0.00025) * 0.12;
     animateHero('idle');
     return;
@@ -567,11 +605,12 @@ function updatePlayer(dt: number) {
   // Keep the player on the branch-and-log route while allowing room to steer around obstacles.
   player.z = THREE.MathUtils.clamp(player.z, -88, 8);
   player.x = THREE.MathUtils.clamp(player.x, routeCenterX(player.z) - 3.15, routeCenterX(player.z) + 3.15);
-  const moving = player.swinging || player.climbing || player.sliding || Math.abs(moveInput.x) + Math.abs(moveInput.y) > 0.08;
-  // A lower centre of gravity and forward lean sell Tarzan's low, animal-like travel posture.
-  hero.scale.set(1, moving && !player.swinging ? 0.82 : 1, 1);
-  hero.rotation.x = moving && !player.swinging ? -0.075 : 0;
-  hero.position.set(player.x, player.y + (moving && !player.swinging ? Math.abs(Math.sin(performance.now() * 0.012)) * 0.035 : 0), player.z);
+  const crawling = !player.swinging && !player.climbing && (Math.abs(moveInput.x) + Math.abs(moveInput.y) > 0.08 || player.sliding);
+  // Keep the mesh above the terrain surface; the source GLB's animated feet dip below its bind-pose bounds.
+  hero.scale.set(1, 1, 1);
+  hero.rotation.x = 0;
+  hero.position.set(player.x, player.y + 0.22, player.z);
+  if (crawling) applyCrawlPose(performance.now());
   const forward = new THREE.Vector3(Math.sin(player.yaw), 0, -Math.cos(player.yaw));
   const target = new THREE.Vector3(player.x - forward.x * 6.0, player.y + 3.05, player.z - forward.z * 6.0);
   camera.position.lerp(target, 1 - Math.pow(0.0008, dt));
