@@ -37,18 +37,16 @@ trail.rotation.x = -Math.PI / 2;
 trail.position.set(0, -0.09, -65);
 scene.add(trail);
 
-const cache = new Map<string, THREE.Group>();
+const cache = new Map<string, Promise<THREE.Group | null>>();
 async function model(file: string): Promise<THREE.Group | null> {
   if (!cache.has(file)) {
-    try {
-      const gltf = await loader.loadAsync('/assets/' + file);
-      cache.set(file, gltf.scene);
-    } catch (error) {
+    cache.set(file, loader.loadAsync('/assets/' + file).then(gltf => gltf.scene).catch(error => {
       console.warn('Asset unavailable:', file, error);
       return null;
-    }
+    }));
   }
-  return cache.get(file)!.clone(true);
+  const base = await cache.get(file)!;
+  return base ? base.clone(true) : null;
 }
 function fitHeight(object: THREE.Object3D, height: number) {
   object.updateMatrixWorld(true);
@@ -306,12 +304,15 @@ function updatePlayer(dt: number) {
     ropeLine.geometry = new THREE.BufferGeometry().setFromPoints(points);
     hero.rotation.y = Math.atan2(anchor.x - player.x, anchor.z - player.z);
   } else {
-    const local = new THREE.Vector3(moveInput.x, 0, -moveInput.y);
+    const forwardMove = -moveInput.y;
+    const forward = new THREE.Vector3(Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+    const right = new THREE.Vector3(Math.cos(player.yaw), 0, Math.sin(player.yaw));
+    const local = right.multiplyScalar(moveInput.x).add(forward.multiplyScalar(forwardMove));
     if (local.lengthSq() > 0.01) {
-      local.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), player.yaw);
+      local.normalize();
       player.x += local.x * speed * dt;
       player.z += local.z * speed * dt;
-      hero.rotation.y = Math.atan2(local.x, local.z);
+      hero.rotation.y = Math.atan2(local.x, -local.z);
       animateHero('run');
     } else if (!player.climbing && player.grounded && !player.sliding) animateHero('idle');
     if (player.climbing && climbTime > 0) {
@@ -327,10 +328,10 @@ function updatePlayer(dt: number) {
     } else player.grounded = false;
   }
   hero.position.set(player.x, player.y, player.z);
-  const forward = new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
+  const forward = new THREE.Vector3(Math.sin(player.yaw), 0, -Math.cos(player.yaw));
   const target = new THREE.Vector3(player.x - forward.x * 6.5, player.y + 3.5, player.z - forward.z * 6.5);
   camera.position.lerp(target, 1 - Math.pow(0.001, dt));
-  camera.lookAt(player.x, player.y + 1.35, player.z + 1.8);
+  camera.lookAt(player.x + forward.x * 1.8, player.y + 1.35, player.z + forward.z * 1.8);
   if (player.z < -18 && player.z > -23) {
     coins = Math.max(coins, 1);
     document.querySelector('#coin-count')!.textContent = String(coins);
