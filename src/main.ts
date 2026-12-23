@@ -27,7 +27,6 @@ const fill = new THREE.DirectionalLight(0x6b9b80, 0.65);
 fill.position.set(18, 12, -18);
 scene.add(fill);
 
-const mat = (color: number, roughness = 1) => new THREE.MeshStandardMaterial({ color, roughness });
 const rockShelves = [
   { x: -1.8, z: -29, width: 5.8, length: 9.5, height: 1.35 },
   { x: 2.1, z: -48, width: 6.2, length: 10.5, height: 1.8 },
