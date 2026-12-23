@@ -142,6 +142,20 @@ function animateHero(state: string) {
 
 const forestObjects: THREE.Object3D[] = [];
 const ropeAnchors = [new THREE.Vector3(-2.5, 7.2, -16), new THREE.Vector3(2.8, 7.8, -34), new THREE.Vector3(-1.5, 7.1, -52)];
+async function addTreeAsset(file: string, x: number, z: number, height: number, yaw = 0) {
+  const object = await model(file);
+  if (!object) return;
+  object.updateMatrixWorld(true);
+  const initialBounds = new THREE.Box3().setFromObject(object);
+  const initialSize = initialBounds.getSize(new THREE.Vector3());
+  // Some scanned/FBX trees are Z-up; rotate those upright before fitting.
+  if (initialSize.z > initialSize.y * 1.2) object.rotation.x = Math.PI / 2;
+  fitHeight(object, height);
+  object.position.set(x, groundHeightAt(x, z), z);
+  object.rotation.y = yaw;
+  scene.add(object);
+  forestObjects.push(object);
+}
 async function addAsset(file: string, x: number, z: number, height: number, yaw = 0) {
   const object = await model(file);
   if (!object) return;
@@ -173,7 +187,7 @@ async function addLog(file: string, x: number, z: number, length: number, yaw: n
   forestObjects.push(object);
 }
 async function buildForest() {
-  const treeFiles = ['acacia-tree.glb', 'tree_optimised.glb', 'palm_optimised.glb', 'oak-tree.glb', 'dead-tree.glb', 'coconut-palm.glb', 'palm_leaning.glb'];
+  const treeFiles = ['acacia-tree.glb', 'tree_optimised.glb', 'palm_optimised.glb', 'oak-tree.glb', 'dead-tree.glb', 'coconut-palm.glb', 'palm_leaning.glb', 'high_quality_tree_26.glb', 'free_tree_bark_scan__retopologized.glb'];
   const jobs: Promise<void>[] = [];
   // Dense, staggered tree layers close the sightlines like a real rainforest.
   for (let i = 0; i < 42; i++) {
@@ -181,7 +195,7 @@ async function buildForest() {
     const side = i % 2 === 0 ? -1 : 1;
     const x = side * (5.0 + (i % 5) * 1.05);
     const file = treeFiles[i % treeFiles.length];
-    jobs.push(addAsset(file, x, z, 9.2 + (i % 4) * 1.15, (i * 0.71) % (Math.PI * 2)));
+    jobs.push(addTreeAsset(file, x, z, 9.2 + (i % 4) * 1.15, (i * 0.71) % (Math.PI * 2)));
   }
   // Layered understory: ferns, broad-leaf plants, bamboo and low shrubs.
   for (let i = 0; i < 88; i++) {
