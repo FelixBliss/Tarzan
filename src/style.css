@@ -16,3 +16,13 @@
 .pause-screen{z-index:8;background:rgba(3,10,6,.72);backdrop-filter:blur(8px);align-items:center;justify-content:center}.pause-panel{width:min(84vw,330px);display:grid;gap:12px}.pause-panel h2{text-align:center;font:800 30px Cinzel,serif;letter-spacing:.16em;margin:0 0 12px;text-shadow:0 3px 15px #000}
 @media(min-width:700px){.home-actions{left:auto;right:10%;transform:none;bottom:16%;width:310px}.brand{left:10%;transform:none}.level-grid{width:min(620px,70vw);grid-template-columns:repeat(3,1fr);margin:auto}.move-pad{width:124px;height:124px}.action-cluster{grid-template-columns:repeat(3,62px)}}
 @media(max-height:540px){.brand{top:18px}.brand h1{font-size:30px}.home-actions{bottom:12px;gap:7px}.menu-button{height:44px}.menu-button.primary{height:48px}.move-pad{width:88px;height:88px}.move-knob{width:42px;height:42px}.action-cluster{grid-template-columns:repeat(2,48px);gap:7px}.action-button{width:48px;height:48px}}
+
+#loading-screen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;background:radial-gradient(ellipse at 50% 38%,rgba(53,83,48,.96),rgba(7,20,13,.99) 68%);color:#f4e8ca;transition:opacity .45s ease,visibility .45s ease}
+#loading-screen.loading-hidden{opacity:0;visibility:hidden;pointer-events:none}
+.loading-brand{font:800 clamp(42px,12vw,66px) Cinzel,serif;letter-spacing:.2em;text-shadow:0 5px 24px #000}
+.loading-subtitle{margin-top:5px;color:#d2b477;font-size:10px;font-weight:800;letter-spacing:.32em}
+.loading-track{width:min(76vw,340px);height:7px;margin-top:42px;border:1px solid #bda06b;border-radius:10px;background:#101b11;overflow:hidden;box-shadow:0 4px 18px #0008}
+.loading-track i{display:block;width:0;height:100%;border-radius:10px;background:linear-gradient(90deg,#8b6938,#ead49a);transition:width .2s ease}
+.loading-status{width:min(76vw,340px);display:flex;justify-content:space-between;gap:12px;margin-top:12px;font-size:9px;font-weight:800;letter-spacing:.12em;color:#d9c79e}
+#loading-retry{margin-top:25px;padding:13px 24px;border:1px solid #e0c487;border-radius:6px;background:linear-gradient(180deg,#9a7540,#493018);font-size:11px;font-weight:800;letter-spacing:.16em}
+#loading-screen.loading-error .loading-brand{color:#e6c38a}
