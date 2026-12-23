@@ -17,6 +17,8 @@ loadingManager.onProgress = (_url, loaded, total) => {
   loadingBar.style.width = percent + '%';
   loadingPercent.textContent = percent + '%';
 };
+loadingManager.onStart = () => { loadingMessage.textContent = 'LOADING GAME ASSETS'; };
+loadingManager.onLoad = () => { loadingMessage.textContent = 'PREPARING THE JUNGLE'; };
 loadingManager.onError = url => console.warn('Asset request failed:', url);
 const loader = new GLTFLoader(loadingManager);
 const scene = new THREE.Scene();
@@ -117,17 +119,37 @@ let activeAnimation = '';
 let currentScreen = 'home-screen';
 
 async function loadHero() {
-  const gltf = await loadGLTF('hero.glb');
-  if (!gltf.scene || !gltf.animations.length) throw new Error('hero.glb loaded without a character or animation clips');
+  let gltf: GLTF | null = null;
+  let selectedFile = 'hero.glb';
+  try {
+    gltf = await loadGLTF('hero.glb');
+    if (!gltf.scene || gltf.scene.children.length === 0) throw new Error('hero.glb contains no visible model');
+  } catch (primaryError) {
+    console.warn('Primary Tarzan model failed; trying man-average.glb:', primaryError);
+    selectedFile = 'man-average.glb';
+    gltf = await loadGLTF(selectedFile);
+  }
+  if (!gltf?.scene || gltf.scene.children.length === 0) throw new Error('No usable character model was found');
   const character = gltf.scene;
   fitHeight(character, 2.05);
+  const bounds = new THREE.Box3().setFromObject(character);
+  const center = bounds.getCenter(new THREE.Vector3());
+  character.position.x -= center.x;
+  character.position.z -= center.z;
+  character.position.y -= bounds.min.y;
   hero.add(character);
-  heroMixer = new THREE.AnimationMixer(character);
-  for (const clip of gltf.animations) heroActions.set(clip.name.toLowerCase(), heroMixer.clipAction(clip));
-  const idle = [...heroActions.keys()].find(name => name.includes('idle')) ?? heroActions.keys().next().value;
-  if (!idle) throw new Error('hero.glb has no usable idle animation');
-  heroActions.get(idle)!.play();
-  activeAnimation = idle;
+  if (gltf.animations.length) {
+    heroMixer = new THREE.AnimationMixer(character);
+    for (const clip of gltf.animations) heroActions.set(clip.name.toLowerCase(), heroMixer.clipAction(clip));
+    const idle = [...heroActions.keys()].find(name => name.includes('idle')) ?? heroActions.keys().next().value;
+    if (idle) {
+      heroActions.get(idle)!.play();
+      activeAnimation = idle;
+    }
+  } else {
+    console.warn(selectedFile + ' loaded without animation clips; character will remain visible in a static pose.');
+  }
+  console.info('Tarzan character loaded from', selectedFile, 'with', gltf.animations.length, 'animation clips.');
 }
 function animateHero(state: string) {
   if (!heroMixer) return;
@@ -173,6 +195,38 @@ async function addVine(file: string, anchor: THREE.Vector3) {
   scene.add(object);
   forestObjects.push(object);
 }
+function addHangingRope(anchor: THREE.Vector3, length = 5.8) {
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(anchor.x, anchor.y, anchor.z),
+    new THREE.Vector3(anchor.x + 0.12, anchor.y - length * 0.28, anchor.z + 0.06),
+    new THREE.Vector3(anchor.x - 0.08, anchor.y - length * 0.68, anchor.z - 0.05),
+    new THREE.Vector3(anchor.x + 0.04, anchor.y - length, anchor.z)
+  ]);
+  const rope = new THREE.Mesh(
+    new THREE.TubeGeometry(curve, 18, 0.045, 5, false),
+    new THREE.MeshStandardMaterial({ color: 0x766044, roughness: 1 })
+  );
+  scene.add(rope);
+  forestObjects.push(rope);
+}
+async function addForestEnvironment() {
+  const gltf = await loadGLTF('forest.glb');
+  const environment = gltf.scene.clone(true);
+  environment.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(environment);
+  const size = bounds.getSize(new THREE.Vector3());
+  const horizontalSpan = Math.max(size.x, size.z);
+  if (horizontalSpan > 0) environment.scale.multiplyScalar(112 / horizontalSpan);
+  environment.updateMatrixWorld(true);
+  const fitted = new THREE.Box3().setFromObject(environment);
+  const center = fitted.getCenter(new THREE.Vector3());
+  environment.position.x -= center.x;
+  environment.position.z += -43 - center.z;
+  environment.position.y -= fitted.min.y;
+  scene.add(environment);
+  forestObjects.push(environment);
+}
+
 async function addLog(file: string, x: number, z: number, length: number, yaw: number, lift = 0.12) {
   const object = await model(file);
   if (!object) return;
@@ -189,6 +243,7 @@ async function addLog(file: string, x: number, z: number, length: number, yaw: n
 async function buildForest() {
   const treeFiles = ['acacia-tree.glb', 'tree_optimised.glb', 'palm_optimised.glb', 'oak-tree.glb', 'dead-tree.glb', 'coconut-palm.glb', 'palm_leaning.glb', 'high_quality_tree_26.glb', 'free_tree_bark_scan__retopologized.glb'];
   const jobs: Promise<void>[] = [];
+  jobs.push(addForestEnvironment());
   // Dense, staggered tree layers close the sightlines like a real rainforest.
   for (let i = 0; i < 42; i++) {
     const z = 8 - Math.floor(i / 2) * 4.35;
@@ -228,7 +283,10 @@ async function buildForest() {
   jobs.push(addAsset('tree-stump.glb', 4.0, -45, 1.35, 1.1));
   jobs.push(addAsset('broken-tree-stump.glb', -4.2, -61, 1.6, 2.0));
   const vineFiles = ['lod0.glb', 'lod0 (1).glb', 'lod0 (2).glb'];
-  for (let i = 0; i < ropeAnchors.length; i++) jobs.push(addVine(vineFiles[i], ropeAnchors[i]));
+  for (let i = 0; i < ropeAnchors.length; i++) {
+    jobs.push(addVine(vineFiles[i], ropeAnchors[i]));
+    addHangingRope(ropeAnchors[i], 5.8 + (i % 2) * 0.7);
+  }
   jobs.push(addAsset('plane-wreck.glb', -3.8, -3.5, 4.1, 0.7));
   jobs.push(addAsset('mountain-gorilla-small.glb', 4.2, -72, 2.2, -0.4));
   await Promise.all(jobs);
@@ -545,7 +603,7 @@ async function bootGame() {
   if (startButton) startButton.disabled = true;
   try {
     await Promise.all([loadHero(), buildForest()]);
-    if (!hero.children.length || !heroMixer) throw new Error('Tarzan could not be initialized');
+    if (!hero.children.length) throw new Error('Tarzan could not be initialized');
     assetsReady = true;
     if (startButton) startButton.disabled = false;
     loadingBar.style.width = '100%';
