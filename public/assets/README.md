@@ -5,10 +5,10 @@ Anything missing keeps its procedural placeholder, so the game always runs.
 
 | File | Used for | Target height | Notes |
 |---|---|---|---|
-| `models/hero.glb` | Tarzan | 2.0 m | Rigged. Clip names should include `idle`, `run`, `jump`, `fall`, `punch`. `swing` or `grab` is used when present. |
-| `models/tree.glb` | Every forest tree | 11 m | One tree, cloned and rotated at random. |
-| `models/fern.glb` | Understory plants | 1.4 m | One plant. |
-| `models/rock.glb` | Mission boulders | 1.9 m | One boulder. |
+| `hero.glb` | Tarzan | 2.0 m | Rigged. Clip names should include `idle`, `run`, `jump`, `fall`, `punch`. `swing` or `grab` is used when present. |
+| `tree_optimised.glb` | Every forest tree | 11 m | One tree, cloned and rotated at random. |
+| `fern.glb` | Understory plants | 1.4 m | One plant. |
+| `mossy-boulders.glb` | Mission boulders | 1.9 m | One boulder. |
 | `hdr/sky.hdr` | Lighting and reflections | n/a | Equirectangular Radiance `.hdr`. Poly Haven HDRIs work well. |
 
 ## Rules
