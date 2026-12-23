@@ -8,6 +8,13 @@
 </head>
 <body>
   <div id="game"></div>
+  <div id="loading-screen" role="status" aria-live="polite">
+    <div class="loading-brand">TARZAN</div>
+    <div class="loading-subtitle">HEART OF THE WILD</div>
+    <div class="loading-track"><i id="loading-progress"></i></div>
+    <div class="loading-status"><span id="loading-message">PREPARING THE JUNGLE</span><b id="loading-percent">0%</b></div>
+    <button id="loading-retry" hidden>RETRY LOADING</button>
+  </div>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.8 3.1-1.4-.5a7.8 7.8 0 0 1-1.6.9l-.2 1.5h-3.6l-.3-1.5a7.8 7.8 0 0 1-1.6-.9l-1.4.5-1.8-3.1 1.1-.9a7 7 0 0 1 0-1.9l-1.1-.9 1.8-3.1 1.4.5a7.8 7.8 0 0 1 1.6-.9l.3-1.5h3.6l.2 1.5a7.8 7.8 0 0 1 1.6.9l1.4-.5 1.8 3.1-1.1.9a7 7 0 0 1 0 1.9Z"/></symbol>
