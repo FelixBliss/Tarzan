@@ -153,7 +153,7 @@ async function loadHero() {
 }
 function animateHero(state: string) {
   if (!heroMixer) return;
-  const aliases: Record<string, string[]> = { idle: ['idle'], run: ['run', 'walk'], jump: ['jump'], fall: ['fall', 'idle'], swing: ['swing'], climb: ['climb'], slide: ['fall', 'walk'], attack: ['punch', 'attack', 'idle'] };
+  const aliases: Record<string, string[]> = { idle: ['idle'], crawl: ['crawl', 'crouch', 'quadruped', 'walk', 'run'], run: ['crawl', 'walk', 'run'], jump: ['jump'], fall: ['fall', 'idle'], swing: ['swing'], climb: ['climb'], slide: ['slide', 'crawl', 'walk'], attack: ['punch', 'attack', 'idle'] };
   const candidates = aliases[state] ?? [state, 'idle'];
   const name = [...heroActions.keys()].find(key => candidates.some(alias => key.includes(alias))) ?? [...heroActions.keys()][0];
   if (!name || activeAnimation === name) return;
@@ -240,10 +240,43 @@ async function addLog(file: string, x: number, z: number, length: number, yaw: n
   scene.add(object);
   forestObjects.push(object);
 }
+
+// A natural route made from fallen trunks and thick branches, not a paved road.
+// The route bends gently through the trees and ends beside the gorilla refuge.
+const routeWaypoints = [
+  { z: 5, x: 0 }, { z: -12, x: -0.8 }, { z: -25, x: -1.7 },
+  { z: -39, x: 0.2 }, { z: -53, x: 1.8 }, { z: -65, x: 1.0 },
+  { z: -76, x: 4.0 }, { z: -82, x: 4.2 }
+];
+function routeCenterX(z: number): number {
+  for (let i = 0; i < routeWaypoints.length - 1; i++) {
+    const a = routeWaypoints[i], b = routeWaypoints[i + 1];
+    if (z <= a.z && z >= b.z) {
+      const t = (a.z - z) / (a.z - b.z);
+      return THREE.MathUtils.lerp(a.x, b.x, t);
+    }
+  }
+  return z > routeWaypoints[0].z ? routeWaypoints[0].x : routeWaypoints[routeWaypoints.length - 1].x;
+}
+async function addNaturalRoute() {
+  const jobs: Promise<void>[] = [];
+  // Two irregular, overlapping log lines make the route visible from the follow camera.
+  for (let z = 3, i = 0; z > -82; z -= 4.6, i++) {
+    const centre = routeCenterX(z);
+    const drift = Math.sin(i * 1.7) * 0.22;
+    jobs.push(addLog('fallen-log.glb', centre - 1.55 + drift, z, 6.1, Math.PI / 2 + Math.sin(i) * 0.07, 0.055));
+    jobs.push(addLog(i % 2 ? 'fallen-oak-log.glb' : 'fallen-log.glb', centre + 1.55 - drift, z - 1.1, 5.8, Math.PI / 2 - Math.sin(i * 0.8) * 0.06, 0.07));
+    // Short branch crosspieces create a rough, organic tree-root walkway.
+    if (i % 2 === 0) jobs.push(addLog('fallen-oak-log.glb', centre, z - 2.35, 3.25, Math.sin(i * 0.9) * 0.12, 0.09));
+  }
+  await Promise.all(jobs);
+}
+
 async function buildForest() {
   const treeFiles = ['acacia-tree.glb', 'tree_optimised.glb', 'palm_optimised.glb', 'oak-tree.glb', 'dead-tree.glb', 'coconut-palm.glb', 'palm_leaning.glb', 'high_quality_tree_26.glb', 'free_tree_bark_scan__retopologized.glb'];
   const jobs: Promise<void>[] = [];
   jobs.push(addForestEnvironment());
+  jobs.push(addNaturalRoute());
   // Dense, staggered tree layers close the sightlines like a real rainforest.
   for (let i = 0; i < 42; i++) {
     const z = 8 - Math.floor(i / 2) * 4.35;
@@ -514,7 +547,7 @@ function updatePlayer(dt: number) {
       player.x += local.x * speed * dt;
       player.z += local.z * speed * dt;
       hero.rotation.y = Math.atan2(local.x, -local.z);
-      animateHero('run');
+      animateHero('crawl');
     } else if (!player.climbing && player.grounded && !player.sliding) animateHero('idle');
     if (player.climbing && climbTime > 0) {
       player.verticalVelocity = 0;
@@ -531,11 +564,18 @@ function updatePlayer(dt: number) {
       if (!player.sliding && !player.climbing && moveInput.x === 0 && moveInput.y === 0) animateHero('idle');
     } else player.grounded = false;
   }
-  hero.position.set(player.x, player.y, player.z);
+  // Keep the player on the branch-and-log route while allowing room to steer around obstacles.
+  player.z = THREE.MathUtils.clamp(player.z, -88, 8);
+  player.x = THREE.MathUtils.clamp(player.x, routeCenterX(player.z) - 3.15, routeCenterX(player.z) + 3.15);
+  const moving = player.swinging || player.climbing || player.sliding || Math.abs(moveInput.x) + Math.abs(moveInput.y) > 0.08;
+  // A lower centre of gravity and forward lean sell Tarzan's low, animal-like travel posture.
+  hero.scale.set(1, moving && !player.swinging ? 0.82 : 1, 1);
+  hero.rotation.x = moving && !player.swinging ? -0.075 : 0;
+  hero.position.set(player.x, player.y + (moving && !player.swinging ? Math.abs(Math.sin(performance.now() * 0.012)) * 0.035 : 0), player.z);
   const forward = new THREE.Vector3(Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-  const target = new THREE.Vector3(player.x - forward.x * 6.5, player.y + 3.5, player.z - forward.z * 6.5);
-  camera.position.lerp(target, 1 - Math.pow(0.001, dt));
-  camera.lookAt(player.x + forward.x * 1.8, player.y + 1.35, player.z + forward.z * 1.8);
+  const target = new THREE.Vector3(player.x - forward.x * 6.0, player.y + 3.05, player.z - forward.z * 6.0);
+  camera.position.lerp(target, 1 - Math.pow(0.0008, dt));
+  camera.lookAt(player.x + forward.x * 2.2, player.y + 1.05, player.z + forward.z * 2.2);
   if (player.z < -18 && player.z > -23 && coins === 0) {
     coins = 1;
     document.querySelector('#coin-count')!.textContent = String(coins);
