@@ -615,11 +615,12 @@ async function bootGame() {
     assetsReady = false;
     console.error('Game startup failed:', error);
     loadingOverlay.classList.add('loading-error');
-    loadingMessage.textContent = 'CHARACTER FAILED TO LOAD. CHECK CONNECTION AND RETRY.';
+    loadingMessage.textContent = 'GAME ASSETS FAILED TO LOAD. CHECK CONNECTION AND RETRY.';
     retryLoading.hidden = false;
   }
 }
 retryLoading.addEventListener('click', () => {
+  for (const object of forestObjects.splice(0)) scene.remove(object);
   hero.clear();
   heroMixer = null;
   heroActions.clear();
