@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { MODEL_SLOTS, ENVIRONMENT_SLOT, type ModelSlotId } from './manifest';
@@ -19,6 +20,7 @@ function assetUrl(path: string): string {
 // Computes the uniform scale and offset that make an object `height` units tall
 // with its base on y = 0 and its centre on the origin in x and z.
 function measureFit(object: THREE.Object3D, height: number): { scale: number; offset: THREE.Vector3 } {
+  object.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(object);
   const size = box.getSize(new THREE.Vector3());
   const scale = size.y > 0 ? height / size.y : 1;
@@ -31,7 +33,8 @@ function measureFit(object: THREE.Object3D, height: number): { scale: number; of
 
 export class AssetLibrary {
   private templates = new Map<ModelSlotId, Template>();
-  private loader = new GLTFLoader();
+  // Needed for meshopt-compressed GLB files such as the hero model.
+  private loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   readonly loaded: ModelSlotId[] = [];
   readonly missing: ModelSlotId[] = [];
 
