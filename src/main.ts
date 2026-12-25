@@ -37,52 +37,7 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), material(0x315b
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
-const trunkMat = material(0x60442b);
-const leafMats = [material(0x245b32), material(0x34713b), material(0x477e3e)];
-const vineMat = new THREE.LineBasicMaterial({ color: 0xb99a60 });
-const platformMat = material(0x87623b);
-
-const fernMat = material(0x276b38);
-const grassMats = [material(0x376f32), material(0x56833b), material(0x244f2b)];
-const mossMat = material(0x6b8738);
-const barkMat = material(0x4b3020);
-function addTree(x: number, z: number, scale = 1) {
-  const glbTree = assets.instantiate('tree');
-  if (glbTree) { glbTree.position.set(x, 0, z); glbTree.rotation.y = Math.random() * Math.PI * 2; glbTree.scale.multiplyScalar(scale); scene.add(glbTree); return; }
-  const group = new THREE.Group(); group.position.set(x, 0, z);
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.34*scale,.72*scale,10*scale,10), trunkMat);
-  trunk.position.y=5*scale; trunk.castShadow=true; group.add(trunk);
-  for(let b=0;b<5;b++){
-    const branch=new THREE.Mesh(new THREE.CylinderGeometry(.09*scale,.2*scale,3.8*scale,7),barkMat);
-    branch.position.set(Math.cos(b*1.25)*1.25*scale,(5.8+b*.55)*scale,Math.sin(b*1.25)*1.25*scale);
-    branch.rotation.z=-.75+Math.sin(b)*.18; branch.rotation.y=b*1.25; group.add(branch);
-  }
-  for(let layer=0;layer<4;layer++){
-    const radius=(2.5-layer*.25)*scale, y=(7.2+layer*1.1)*scale;
-    for(let j=0;j<7;j++){
-      const leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(radius*(.65+Math.random()*.18),1),leafMats[(j+layer)%3]);
-      leaf.scale.set(1.35,.58,1.05); leaf.position.set(Math.cos(j*Math.PI/3.5)*radius*.62,y+Math.sin(j*2.1)*.4*scale,Math.sin(j*Math.PI/3.5)*radius*.62);
-      leaf.rotation.y=j*.7; leaf.castShadow=true; group.add(leaf);
-    }
-  }
-  const roots=6;
-  for(let r=0;r<roots;r++){const rootMesh=new THREE.Mesh(new THREE.CylinderGeometry(.05*scale,.28*scale,2.3*scale,6),barkMat);rootMesh.position.set(Math.cos(r*Math.PI/3)*.8*scale,.28*scale,Math.sin(r*Math.PI/3)*.8*scale);rootMesh.rotation.z=Math.cos(r*Math.PI/3)*.9;rootMesh.rotation.x=Math.sin(r*Math.PI/3)*.9;group.add(rootMesh);}
-  scene.add(group);
-}
-function addFern(x:number,z:number,s=1){
- const glbFern = assets.instantiate('fern');
- if (glbFern) { glbFern.position.set(x, 0, z); glbFern.rotation.y = Math.random() * Math.PI * 2; glbFern.scale.multiplyScalar(s); scene.add(glbFern); return; }
- const fern=new THREE.Group(); fern.position.set(x,.04,z);
- for(let f=0;f<9;f++){const a=f*Math.PI*2/9, len=(1.1+Math.sin(f*3)*.25)*s;
-  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018*s,.035*s,len,5),fernMat);stem.position.set(Math.cos(a)*len*.42,len*.34,Math.sin(a)*len*.42);stem.rotation.z=-Math.cos(a)*.65;stem.rotation.x=Math.sin(a)*.65;fern.add(stem);
-  for(let k=1;k<=5;k++){const t=k/6;const leaflet=new THREE.Mesh(new THREE.ConeGeometry(.16*s*(1-t*.5),.52*s*(1-t*.45),5),grassMats[f%3]);leaflet.position.set(Math.cos(a)*len*t,.18*s+len*t*.55,Math.sin(a)*len*t);leaflet.rotation.z=-Math.cos(a)*.8;leaflet.rotation.x=Math.sin(a)*.8;fern.add(leaflet);}
- } scene.add(fern);
-}
-function addGroundCover(x:number,z:number){
- const patch=new THREE.Group();patch.position.set(x,0,z);
- for(let i=0;i<16;i++){const h=.25+Math.random()*.55;const blade=new THREE.Mesh(new THREE.ConeGeometry(.09,h,4),grassMats[i%3]);blade.position.set((Math.random()-.5)*1.8,h/2,(Math.random()-.5)*1.8);blade.rotation.z=(Math.random()-.5)*.35;patch.add(blade);}
- const moss=new THREE.Mesh(new THREE.SphereGeometry(.42,7,5),mossMat);moss.scale.set(1.8,.22,1.2);moss.position.y=.08;patch.add(moss);scene.add(patch);
-}
+const vineMat = new THREE.LineBasicMaterial({ color: 0x668c43 });
 function addModel(parent: THREE.Object3D, id: 'tree' | 'treeAlt' | 'palm' | 'fern' | 'monstera' | 'bamboo' | 'grass' | 'rock' | 'log' | 'stump' | 'vine' | 'liana' | 'vineSwag' | 'leopard', x: number, y: number, z: number, scale = 1, rotation = 0) {
   const object = assets.instantiate(id);
   if (!object) return null;
@@ -134,12 +89,6 @@ function buildForest() {
   addModel(scene, 'stump', -5.4, 0, -73, 0.9, 0.8);
 }
 
-const platform = new THREE.Mesh(new THREE.BoxGeometry(5, .45, 3), platformMat);
-platform.position.set(0, 6, -13);
-platform.castShadow = true;
-platform.receiveShadow = true;
-scene.add(platform);
-
 const anchors = [
   new THREE.Vector3(0, 6, 1),
   new THREE.Vector3(-7, 9, -5),
@@ -147,7 +96,6 @@ const anchors = [
   new THREE.Vector3(8, 9, -8)
 ];
 const vines: THREE.Line[] = [];
-const vineKnots: THREE.Mesh[] = [];
 const missionCourse = new THREE.Group();
 scene.add(missionCourse);
 type HazardZone = { kind: 'log' | 'rock' | 'gap' | 'thorns' | 'branch-under' | 'branch-over'; x: number; z: number; width: number; depth: number };
@@ -166,13 +114,6 @@ let goalZ = -78;
 let checkpointZ = 5;
 let missionHits = 0;
 let collisionCooldown = 0;
-anchors.forEach(anchor => {
-  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([anchor.clone().add(new THREE.Vector3(0, 5, 0)), anchor]), vineMat);
-  scene.add(line); vines.push(line);
-  const knot = new THREE.Mesh(new THREE.SphereGeometry(.17, 8, 8), material(0xc5a66b));
-  knot.position.copy(anchor); scene.add(knot); vineKnots.push(knot);
-});
-
 const player = new THREE.Group();
 const body = new THREE.Mesh(new THREE.CapsuleGeometry(.42, 1, 4, 8), material(0xc18a53));
 body.position.y = 1.1; body.castShadow = true; player.add(body);
@@ -218,12 +159,6 @@ let lastPointer = new THREE.Vector2();
 let lastTime = performance.now();
 
 function setStatus(message: string) { if (statusEl) statusEl.textContent = message; }
-function addCourseBox(x: number, y: number, z: number, hx: number, hy: number, hz: number) {
-  if (!physicsWorld) return;
-  const body = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, y, z));
-  physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setFriction(0.85), body);
-  courseBodies.push(body);
-}
 function clearSwingJoint() {
   if (physicsWorld && swingJoint) physicsWorld.removeImpulseJoint(swingJoint, true);
   if (physicsWorld && swingAnchorBody) physicsWorld.removeRigidBody(swingAnchorBody);
@@ -487,15 +422,13 @@ let missionReward = 0;
 const unlockedMissions = new Set<string>(['0-0']);
 function rebuildVineRoute() {
   for (const line of vines) { scene.remove(line); line.geometry.dispose(); }
-  for (const knot of vineKnots) { scene.remove(knot); knot.geometry.dispose(); }
-  vines.length = 0; vineKnots.length = 0;
+  vines.length = 0;
   const route = Array.from({ length: 7 }, (_, i) => new THREE.Vector3([0, -2.2, 2.1, -1.8, 1.7, -1.4, 0][i], 5.8 + (i % 3) * .55, -1 - i * 12));
   anchors.splice(0, anchors.length, ...route);
   anchors.forEach(anchorPoint => {
     const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([anchorPoint.clone().add(new THREE.Vector3(0, 5.5, 0)), anchorPoint]), vineMat);
-    scene.add(line); vines.push(line);
-    const knot = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 8), material(0xc5a66b));
-    knot.position.copy(anchorPoint); scene.add(knot); vineKnots.push(knot);
+    scene.add(line);
+    vines.push(line);
   });
 }
 function buildMissionCourse() {
