@@ -37,67 +37,57 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), material(0x315b
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
-const trunkMat = material(0x60442b);
-const leafMats = [material(0x245b32), material(0x34713b), material(0x477e3e)];
-const vineMat = new THREE.LineBasicMaterial({ color: 0xb99a60 });
-const platformMat = material(0x87623b);
+const vineMat = new THREE.LineBasicMaterial({ color: 0x668c43 });
+function addModel(parent: THREE.Object3D, id: 'tree' | 'treeAlt' | 'palm' | 'fern' | 'monstera' | 'bamboo' | 'grass' | 'rock' | 'log' | 'stump' | 'vine' | 'liana' | 'vineSwag' | 'leopard', x: number, y: number, z: number, scale = 1, rotation = 0) {
+  const object = assets.instantiate(id);
+  if (!object) return null;
+  object.position.set(x, y, z);
+  object.rotation.y = rotation;
+  object.scale.multiplyScalar(scale);
+  parent.add(object);
+  return object;
+}
 
-const fernMat = material(0x276b38);
-const grassMats = [material(0x376f32), material(0x56833b), material(0x244f2b)];
-const mossMat = material(0x6b8738);
-const barkMat = material(0x4b3020);
-function addTree(x: number, z: number, scale = 1) {
-  const glbTree = assets.instantiate('tree');
-  if (glbTree) { glbTree.position.set(x, 0, z); glbTree.rotation.y = Math.random() * Math.PI * 2; glbTree.scale.multiplyScalar(scale); scene.add(glbTree); return; }
-  const group = new THREE.Group(); group.position.set(x, 0, z);
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.34*scale,.72*scale,10*scale,10), trunkMat);
-  trunk.position.y=5*scale; trunk.castShadow=true; group.add(trunk);
-  for(let b=0;b<5;b++){
-    const branch=new THREE.Mesh(new THREE.CylinderGeometry(.09*scale,.2*scale,3.8*scale,7),barkMat);
-    branch.position.set(Math.cos(b*1.25)*1.25*scale,(5.8+b*.55)*scale,Math.sin(b*1.25)*1.25*scale);
-    branch.rotation.z=-.75+Math.sin(b)*.18; branch.rotation.y=b*1.25; group.add(branch);
-  }
-  for(let layer=0;layer<4;layer++){
-    const radius=(2.5-layer*.25)*scale, y=(7.2+layer*1.1)*scale;
-    for(let j=0;j<7;j++){
-      const leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(radius*(.65+Math.random()*.18),1),leafMats[(j+layer)%3]);
-      leaf.scale.set(1.35,.58,1.05); leaf.position.set(Math.cos(j*Math.PI/3.5)*radius*.62,y+Math.sin(j*2.1)*.4*scale,Math.sin(j*Math.PI/3.5)*radius*.62);
-      leaf.rotation.y=j*.7; leaf.castShadow=true; group.add(leaf);
-    }
-  }
-  const roots=6;
-  for(let r=0;r<roots;r++){const rootMesh=new THREE.Mesh(new THREE.CylinderGeometry(.05*scale,.28*scale,2.3*scale,6),barkMat);rootMesh.position.set(Math.cos(r*Math.PI/3)*.8*scale,.28*scale,Math.sin(r*Math.PI/3)*.8*scale);rootMesh.rotation.z=Math.cos(r*Math.PI/3)*.9;rootMesh.rotation.x=Math.sin(r*Math.PI/3)*.9;group.add(rootMesh);}
-  scene.add(group);
-}
-function addFern(x:number,z:number,s=1){
- const glbFern = assets.instantiate('fern');
- if (glbFern) { glbFern.position.set(x, 0, z); glbFern.rotation.y = Math.random() * Math.PI * 2; glbFern.scale.multiplyScalar(s); scene.add(glbFern); return; }
- const fern=new THREE.Group(); fern.position.set(x,.04,z);
- for(let f=0;f<9;f++){const a=f*Math.PI*2/9, len=(1.1+Math.sin(f*3)*.25)*s;
-  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018*s,.035*s,len,5),fernMat);stem.position.set(Math.cos(a)*len*.42,len*.34,Math.sin(a)*len*.42);stem.rotation.z=-Math.cos(a)*.65;stem.rotation.x=Math.sin(a)*.65;fern.add(stem);
-  for(let k=1;k<=5;k++){const t=k/6;const leaflet=new THREE.Mesh(new THREE.ConeGeometry(.16*s*(1-t*.5),.52*s*(1-t*.45),5),grassMats[f%3]);leaflet.position.set(Math.cos(a)*len*t,.18*s+len*t*.55,Math.sin(a)*len*t);leaflet.rotation.z=-Math.cos(a)*.8;leaflet.rotation.x=Math.sin(a)*.8;fern.add(leaflet);}
- } scene.add(fern);
-}
-function addGroundCover(x:number,z:number){
- const patch=new THREE.Group();patch.position.set(x,0,z);
- for(let i=0;i<16;i++){const h=.25+Math.random()*.55;const blade=new THREE.Mesh(new THREE.ConeGeometry(.09,h,4),grassMats[i%3]);blade.position.set((Math.random()-.5)*1.8,h/2,(Math.random()-.5)*1.8);blade.rotation.z=(Math.random()-.5)*.35;patch.add(blade);}
- const moss=new THREE.Mesh(new THREE.SphereGeometry(.42,7,5),mossMat);moss.scale.set(1.8,.22,1.2);moss.position.y=.08;patch.add(moss);scene.add(patch);
-}
 function buildForest() {
-for(let i=0;i<76;i++){
- const z=8-(i%19)*5.1, side=i%2?1:-1, x=side*(6+Math.random()*12);
- addTree(x,z,.75+Math.random()*.85);
- if(i%2===0)addFern(side*(3.1+Math.random()*2),z-1,.8+Math.random()*.7);
- addGroundCover(side*(2.8+Math.random()*2),z+.8);
-}
-for(let i=0;i<42;i++){const z=8-Math.random()*92;addFern((Math.random()-.5)*10,z,.55+Math.random()*.65);}
-}
+  // Keep a clear 5–6 m travel corridor. Trees form irregular banks rather than
+  // a wall of props; low vegetation stays outside the running line.
+  const treeRows = [
+    { x: -8.5, z: 9 }, { x: 9.5, z: 7 },
+    { x: -11, z: -1 }, { x: 7.5, z: -5 },
+    { x: -7.5, z: -14 }, { x: 11, z: -17 },
+    { x: -10, z: -26 }, { x: 8.5, z: -30 },
+    { x: -8, z: -39 }, { x: 10.5, z: -43 },
+    { x: -11, z: -52 }, { x: 7.5, z: -56 },
+    { x: -8.5, z: -65 }, { x: 11, z: -69 },
+    { x: -10.5, z: -78 }, { x: 8, z: -82 },
+    { x: -8, z: -91 }, { x: 10, z: -95 }
+  ];
+  treeRows.forEach((point, index) => {
+    const id = index % 5 === 0 ? 'palm' : index % 3 === 0 ? 'treeAlt' : 'tree';
+    addModel(scene, id, point.x, 0, point.z, 0.82 + (index % 4) * 0.09, (index * 1.71) % (Math.PI * 2));
+  });
 
-const platform = new THREE.Mesh(new THREE.BoxGeometry(5, .45, 3), platformMat);
-platform.position.set(0, 6, -13);
-platform.castShadow = true;
-platform.receiveShadow = true;
-scene.add(platform);
+  // Secondary canopy trees add depth behind the first row, not inside the trail.
+  for (let i = 0; i < 10; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const z = 4 - i * 10;
+    addModel(scene, i % 3 === 0 ? 'palm' : 'treeAlt', side * (15 + (i % 3)), 0, z - 3, 0.9, i * 0.83);
+  }
+
+  // Vegetation clusters are deliberately grouped at the path margins.
+  for (let i = 0; i < 22; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const z = 7 - Math.floor(i / 2) * 8.2;
+    const x = side * (4.4 + (i % 3) * 0.75);
+    addModel(scene, i % 4 === 0 ? 'monstera' : i % 4 === 1 ? 'bamboo' : 'fern', x, 0, z, i % 4 === 1 ? 0.72 : 0.8, i * 1.23);
+    if (i % 2 === 0) addModel(scene, 'grass', side * (5.5 + (i % 3) * 0.5), 0, z - 1.6, 0.9, i * 0.61);
+  }
+
+  // A few mossy rocks and stumps create natural landmarks without blocking the trail.
+  addModel(scene, 'rock', -5.8, 0, -20, 0.9, 0.4);
+  addModel(scene, 'rock', 6.2, 0, -46, 0.82, 1.1);
+  addModel(scene, 'stump', -5.4, 0, -73, 0.9, 0.8);
+}
 
 const anchors = [
   new THREE.Vector3(0, 6, 1),
@@ -106,7 +96,6 @@ const anchors = [
   new THREE.Vector3(8, 9, -8)
 ];
 const vines: THREE.Line[] = [];
-const vineKnots: THREE.Mesh[] = [];
 const missionCourse = new THREE.Group();
 scene.add(missionCourse);
 type HazardZone = { kind: 'log' | 'rock' | 'gap' | 'thorns' | 'branch-under' | 'branch-over'; x: number; z: number; width: number; depth: number };
@@ -125,13 +114,6 @@ let goalZ = -78;
 let checkpointZ = 5;
 let missionHits = 0;
 let collisionCooldown = 0;
-anchors.forEach(anchor => {
-  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([anchor.clone().add(new THREE.Vector3(0, 5, 0)), anchor]), vineMat);
-  scene.add(line); vines.push(line);
-  const knot = new THREE.Mesh(new THREE.SphereGeometry(.17, 8, 8), material(0xc5a66b));
-  knot.position.copy(anchor); scene.add(knot); vineKnots.push(knot);
-});
-
 const player = new THREE.Group();
 const body = new THREE.Mesh(new THREE.CapsuleGeometry(.42, 1, 4, 8), material(0xc18a53));
 body.position.y = 1.1; body.castShadow = true; player.add(body);
@@ -177,12 +159,6 @@ let lastPointer = new THREE.Vector2();
 let lastTime = performance.now();
 
 function setStatus(message: string) { if (statusEl) statusEl.textContent = message; }
-function addCourseBox(x: number, y: number, z: number, hx: number, hy: number, hz: number) {
-  if (!physicsWorld) return;
-  const body = physicsWorld.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, y, z));
-  physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setFriction(0.85), body);
-  courseBodies.push(body);
-}
 function clearSwingJoint() {
   if (physicsWorld && swingJoint) physicsWorld.removeImpulseJoint(swingJoint, true);
   if (physicsWorld && swingAnchorBody) physicsWorld.removeRigidBody(swingAnchorBody);
@@ -446,21 +422,21 @@ let missionReward = 0;
 const unlockedMissions = new Set<string>(['0-0']);
 function rebuildVineRoute() {
   for (const line of vines) { scene.remove(line); line.geometry.dispose(); }
-  for (const knot of vineKnots) { scene.remove(knot); knot.geometry.dispose(); }
-  vines.length = 0; vineKnots.length = 0;
+  vines.length = 0;
   const route = Array.from({ length: 7 }, (_, i) => new THREE.Vector3([0, -2.2, 2.1, -1.8, 1.7, -1.4, 0][i], 5.8 + (i % 3) * .55, -1 - i * 12));
   anchors.splice(0, anchors.length, ...route);
   anchors.forEach(anchorPoint => {
     const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([anchorPoint.clone().add(new THREE.Vector3(0, 5.5, 0)), anchorPoint]), vineMat);
-    scene.add(line); vines.push(line);
-    const knot = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 8), material(0xc5a66b));
-    knot.position.copy(anchorPoint); scene.add(knot); vineKnots.push(knot);
+    scene.add(line);
+    vines.push(line);
   });
 }
 function buildMissionCourse() {
   rebuildVineRoute();
   if (physicsWorld) { for (const body of courseBodies) physicsWorld.removeRigidBody(body); }
-  courseBodies.length = 0; climbPoints.length = 0; clearSwingJoint();
+  courseBodies.length = 0;
+  climbPoints.length = 0;
+  clearSwingJoint();
   missionCourse.traverse(object => {
     if (object instanceof THREE.Mesh) {
       object.geometry.dispose();
@@ -473,124 +449,102 @@ function buildMissionCourse() {
   enemies.length = 0;
   goalZ = -78;
   checkpointZ = 5;
-  const deckColors = [0x75502d, 0x66502c, 0x5d4930, 0x6b5635, 0x62503a, 0x75502d];
-  const deckMaterial = material(deckColors[selectedChapter]);
-  const ropeMaterial = material(0x4b3522);
-  const obstacleTypes: HazardZone['kind'][] = ['log', 'rock', 'gap', 'thorns', 'branch-under', 'branch-over'];
-  const gapCenters = Array.from({ length: 6 }, (_, i) => ({ z: -10 - i * 11, kind: obstacleTypes[(selectedChapter * 2 + selectedMission + i) % obstacleTypes.length] })).filter(item => item.kind === 'gap');
-  for (let z = -4; z >= -76; z -= 8) {
-    if (gapCenters.some(gap => Math.abs(gap.z - z) < 4.1)) continue;
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.22, 7.8), deckMaterial);
-    deck.position.set(0, 0.1, z);
-    deck.receiveShadow = true;
-    missionCourse.add(deck);
-    addCourseBox(0, 0.1, z, 2.3, .11, 3.9);
-    for (let x = -1.7; x <= 1.7; x += 3.4) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 7.8), ropeMaterial);
-      rail.position.set(x, 0.4, z);
-      missionCourse.add(rail);
-    }
+
+  // One continuous, gently winding forest trail. It is a ground-level path,
+  // not a sequence of floating rectangular platforms.
+  const trailShape = new THREE.Shape();
+  trailShape.moveTo(-2.55, -5);
+  trailShape.lineTo(2.55, -5);
+  trailShape.lineTo(2.35, 5);
+  trailShape.lineTo(2.05, 15);
+  trailShape.lineTo(2.55, 25);
+  trailShape.lineTo(1.95, 35);
+  trailShape.lineTo(2.4, 45);
+  trailShape.lineTo(1.85, 55);
+  trailShape.lineTo(2.35, 65);
+  trailShape.lineTo(1.95, 75);
+  trailShape.lineTo(2.65, 84);
+  trailShape.lineTo(-2.65, 84);
+  trailShape.lineTo(-2.05, 75);
+  trailShape.lineTo(-2.4, 65);
+  trailShape.lineTo(-1.85, 55);
+  trailShape.lineTo(-2.4, 45);
+  trailShape.lineTo(-1.95, 35);
+  trailShape.lineTo(-2.55, 25);
+  trailShape.lineTo(-2.05, 15);
+  trailShape.lineTo(-2.35, 5);
+  trailShape.closePath();
+  const trail = new THREE.Mesh(
+    new THREE.ShapeGeometry(trailShape, 12),
+    new THREE.MeshStandardMaterial({ color: 0x765638, roughness: 1, side: THREE.DoubleSide })
+  );
+  trail.rotation.x = -Math.PI / 2;
+  trail.position.set(0, 0.018, 0);
+  trail.receiveShadow = true;
+  missionCourse.add(trail);
+
+  // Small edge growth makes the path readable while keeping its centre open.
+  for (let i = 0; i < 18; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const z = -4 - Math.floor(i / 2) * 8.1;
+    addModel(missionCourse, i % 3 === 0 ? 'monstera' : 'fern', side * (2.9 + (i % 3) * 0.25), 0, z, 0.65, i * 0.9);
   }
-  for (let i = 0; i < 6; i++) {
-    const z = -10 - i * 11;
-    const kind = obstacleTypes[(selectedChapter * 2 + selectedMission + i) % obstacleTypes.length];
-    if (kind === 'log' || kind === 'branch-over') {
-      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 4.2, 9), material(0x604027));
-      log.rotation.z = Math.PI / 2;
-      log.position.set(0, 0.55, z);
-      log.castShadow = true;
-      missionCourse.add(log);
-      hazardZones.push({ kind, x: 0, z, width: 4.2, depth: 1.5 });
-    } else if (kind === 'branch-under') {
-      const branch = new THREE.Mesh(new THREE.CylinderGeometry(.28, .38, 5.2, 8), material(0x51371f));
-      branch.rotation.z = Math.PI / 2; branch.position.set(0, 1.9, z); branch.castShadow = true; missionCourse.add(branch);
-      for (const x of [-1.9, 1.9]) { const support = new THREE.Mesh(new THREE.CylinderGeometry(.2, .3, 2.1, 7), trunkMat); support.position.set(x, .95, z); missionCourse.add(support); }
-      hazardZones.push({ kind, x: 0, z, width: 4.5, depth: 1.5 });
-    } else if (kind === 'rock') {
-      const x = i % 2 === 0 ? -1.15 : 1.15;
-      const rockModel = assets.instantiate('rock');
-      const rock: THREE.Object3D = rockModel ?? new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 1), material(0x77786a));
-      rock.position.set(x, rockModel ? 0 : 0.72, z);
-      rock.scale.set(1, 1.15, 1.2);
-      rock.castShadow = true;
-      missionCourse.add(rock);
-      hazardZones.push({ kind, x, z, width: 1.8, depth: 1.8 });
-    } else if (kind === 'gap') {
-      const water = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.12, 5.2), material(0x245f68));
-      water.position.set(0, -0.65, z);
-      missionCourse.add(water);
-      for (let plank = -1; plank <= 1; plank++) {
-        const board = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.16, 1.3), deckMaterial);
-        board.position.set(plank * 1.45, -0.18, z + (plank % 2) * 0.3);
-        board.rotation.y = plank * 0.08;
-        missionCourse.add(board);
-      }
-      hazardZones.push({ kind, x: 0, z, width: 3.8, depth: 4.8 });
-    } else {
-      const thorns = new THREE.Mesh(new THREE.ConeGeometry(1.05, 1.25, 7), material(0x49612d));
-      thorns.position.set(i % 2 === 0 ? 1.1 : -1.1, 0.55, z);
-      thorns.castShadow = true;
-      missionCourse.add(thorns);
-      hazardZones.push({ kind, x: thorns.position.x, z, width: 1.9, depth: 1.8 });
+
+  const addLogHazard = (z: number, kind: 'log' | 'branch-under' | 'branch-over', y: number, x = 0) => {
+    const log = addModel(missionCourse, 'log', x, y, z, 1, Math.PI / 2);
+    if (log) {
+      const bounds = new THREE.Box3().setFromObject(log);
+      const size = bounds.getSize(new THREE.Vector3());
+      if (size.z > size.x) log.rotation.y += Math.PI / 2;
     }
-  }
-  const environmentColors = [0x477a3b, 0x326747, 0x245c67, 0x55452f, 0x55564c, 0x6b6334];
-  const environmentColor = environmentColors[selectedChapter];
-  scene.background = new THREE.Color(environmentColor); scene.fog = new THREE.FogExp2(environmentColor, selectedChapter === 4 ? .026 : .012);
-  if (selectedChapter === 2) {
-    const river = new THREE.Mesh(new THREE.BoxGeometry(13, .22, 90), material(0x246b78)); river.position.set(9, -.65, -38); missionCourse.add(river);
-    for (let i = 0; i < 10; i++) { const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(.8 + (i % 3) * .25, 1), material(0x68736c)); rock.position.set(4.5 + Math.sin(i) * 1.2, -.1, -8 - i * 7); missionCourse.add(rock); }
-  } else if (selectedChapter === 3) {
-    for (let i = 0; i < 4; i++) { const tent = new THREE.Mesh(new THREE.ConeGeometry(2.1, 2.6, 4), material(i % 2 ? 0x80613b : 0x6b593d)); tent.position.set(i % 2 ? 7 : -7, 1.3, -15 - i * 15); tent.rotation.y = Math.PI / 4; missionCourse.add(tent); }
-    const fire = new THREE.Mesh(new THREE.SphereGeometry(.55, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff8b35 })); fire.position.set(5, .35, -48); missionCourse.add(fire);
-  } else if (selectedChapter === 4) {
-    const caveRock = material(0x484b45);
-    for (let z = -8; z >= -76; z -= 12) {
-      for (const x of [-4.5, 4.5]) { const wall = new THREE.Mesh(new THREE.DodecahedronGeometry(2.1, 1), caveRock); wall.position.set(x, 1.6, z); wall.scale.set(1, 1.8, 3.2); missionCourse.add(wall); }
-      const roof = new THREE.Mesh(new THREE.DodecahedronGeometry(3.1, 1), caveRock); roof.position.set(0, 4.4, z); roof.scale.set(1.2, .65, 3.2); missionCourse.add(roof);
-      if (z % 24 === -8) { const spike = new THREE.Mesh(new THREE.ConeGeometry(.42, 1.6, 7), material(0x777a70)); spike.position.set(-.9, 2.9, z - 4); missionCourse.add(spike); }
-    }
-  } else if (selectedChapter === 5) {
-    for (let i = 0; i < 7; i++) { const root = new THREE.Mesh(new THREE.CylinderGeometry(.2, .7, 9, 8), material(0x594329)); root.rotation.z = Math.PI / 2.5; root.position.set(i % 2 ? 2.4 : -2.4, 2.5, -8 - i * 10); missionCourse.add(root); }
-  } else {
-    for (let i = 0; i < 8; i++) { const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.3, .6, 7, 7), trunkMat); trunk.position.set(i % 2 ? 3.4 : -3.4, 3.5, -8 - i * 9); missionCourse.add(trunk); }
-  }
+    hazardZones.push({ kind, x, z, width: 4.2, depth: 1.5 });
+  };
+
+  // Obstacle rhythm follows the reference layout: clear approach, one obstacle,
+  // recovery space, then the next challenge. Models are real GLBs, not primitives.
+  addLogHazard(-12, 'log', 0.05);
+  addModel(missionCourse, 'rock', -1.35, 0, -23, 0.9, 0.3);
+  hazardZones.push({ kind: 'rock', x: -1.35, z: -23, width: 1.8, depth: 1.8 });
+
+  addLogHazard(-34, 'branch-under', 1.85);
+  addLogHazard(-45, 'log', 0.05, 0.55);
+  addModel(missionCourse, 'rock', 1.35, 0, -56, 0.9, 1.2);
+  hazardZones.push({ kind: 'rock', x: 1.35, z: -56, width: 1.8, depth: 1.8 });
+
+  // A shallow stream crossing is indicated by a water surface and natural logs.
+  const water = new THREE.Mesh(
+    new THREE.PlaneGeometry(7.2, 5.8),
+    new THREE.MeshStandardMaterial({ color: 0x286b70, roughness: 0.28, metalness: 0.12, transparent: true, opacity: 0.88 })
+  );
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(0, 0.025, -67);
+  missionCourse.add(water);
+  addLogHazard(-67, 'log', 0.16, -0.55);
+  hazardZones.push({ kind: 'gap', x: 0, z: -67, width: 3.5, depth: 4.6 });
+
+  // Real liana models dress the swing route; the physics anchors remain the
+  // interactive points used by the movement system.
+  anchors.forEach((point, index) => {
+    const vineModel = addModel(missionCourse, index % 2 ? 'liana' : 'vine', point.x, point.y, point.z, 1, Math.PI);
+    if (vineModel) vineModel.rotation.z = Math.PI;
+  });
+
+  // Low natural log steps provide climb opportunities without box platforms.
   for (let i = 0; i < 3; i++) {
     const z = -18 - i * 20;
-    const branch = new THREE.Mesh(new THREE.CylinderGeometry(.18, .3, 5.2, 8), trunkMat); branch.rotation.z = Math.PI / 2; branch.position.set(i % 2 ? 1.6 : -1.6, 1.55, z); missionCourse.add(branch);
-    const ledge = new THREE.Mesh(new THREE.BoxGeometry(2.3, .3, 3.2), platformMat); ledge.position.set(i % 2 ? 1.15 : -1.15, 1.15, z - 1.5); missionCourse.add(ledge);
-    addCourseBox(ledge.position.x, ledge.position.y, ledge.position.z, 1.15, .15, 1.6); climbPoints.push(new THREE.Vector3(ledge.position.x, 1.15, ledge.position.z));
+    const x = i % 2 ? 1.65 : -1.65;
+    const climbLog = addModel(missionCourse, 'log', x, 0.35, z, 0.9, Math.PI / 2);
+    if (climbLog) climbLog.rotation.z = i % 2 ? -0.22 : 0.22;
+    climbPoints.push(new THREE.Vector3(x, 0.6, z));
   }
-  if (selectedChapter >= 3) {
-    for (let i = 0; i < 2; i++) {
-      const guard = new THREE.Group();
-      const uniform = material(i === 0 ? 0x5b4b32 : 0x394b35);
-      const skin = material(0x986a48);
-      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.82, 4, 8), uniform);
-      torso.position.y = 0.95;
-      const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.29, 10, 8), skin);
-      headMesh.position.y = 1.82;
-      const club = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 1.25, 6), material(0x654326));
-      club.position.set(0.48, 1.05, 0.08);
-      club.rotation.z = -0.22;
-      guard.add(torso, headMesh, club);
-      guard.position.set(i === 0 ? -1.15 : 1.15, 0.22, i === 0 ? -39 : -66);
-      guard.traverse(object => { if (object instanceof THREE.Mesh) object.castShadow = true; });
-      missionCourse.add(guard);
-      enemies.push({ group: guard, health: 2 });
-    }
-  }
-  const arch = new THREE.Group();
-  const postMaterial = material(0x604027);
-  for (const x of [-2, 2]) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 4.2, 8), postMaterial);
-    post.position.set(x, 2.1, goalZ);
-    arch.add(post);
-  }
-  const top = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.38, 0.4), postMaterial);
-  top.position.set(0, 4.15, goalZ);
-  arch.add(top);
-  missionCourse.add(arch);
+
+  // Use a natural landmark at the finish rather than a primitive arch.
+  addModel(missionCourse, 'stump', 0, 0, goalZ, 1.35, 0.25);
+
+  const environmentColors = [0x31533a, 0x28513a, 0x245c67, 0x55452f, 0x3d4638, 0x34533a];
+  const environmentColor = environmentColors[selectedChapter];
+  scene.background = new THREE.Color(environmentColor);
+  scene.fog = new THREE.FogExp2(environmentColor, selectedChapter === 4 ? 0.022 : 0.009);
 }
 function completeMission() {
   if (!missionActive) return;
