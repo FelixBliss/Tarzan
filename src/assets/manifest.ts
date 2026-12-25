@@ -1,22 +1,23 @@
-// Single list of every asset slot the game understands.
-//
-// To use a real asset, place a file at the path below (inside public/).
-// If the file is missing, the game keeps using its procedural placeholder.
-// Each model is scaled so its height equals targetHeight (world units, 1 unit ≈ 1 m)
-// and its base is placed on the ground at y = 0, whatever origin the file uses.
-
+// GLB assets used by the natural rainforest environment.
+// All paths are relative to public/. Models are fitted to their target height
+// while preserving their original proportions and materials.
 export const MODEL_SLOTS = {
-  // Player character. Clip names are matched by substring (see main.ts setHeroAnimation).
-  hero: { file: 'assets/models/hero.glb', targetHeight: 2.0 },
-  // One full-size jungle tree. Used for every tree in the forest, rotated randomly.
-  tree: { file: 'assets/models/tree.glb', targetHeight: 11 },
-  // One fern or understory plant.
-  fern: { file: 'assets/models/fern.glb', targetHeight: 1.4 },
-  // One boulder for mission hazards.
-  rock: { file: 'assets/models/rock.glb', targetHeight: 1.9 }
+  hero: { file: 'assets/hero.glb', targetHeight: 2.0 },
+  tree: { file: 'assets/tree_optimised.glb', targetHeight: 11 },
+  treeAlt: { file: 'assets/acacia-tree.glb', targetHeight: 10 },
+  palm: { file: 'assets/palm_optimised.glb', targetHeight: 12 },
+  fern: { file: 'assets/fern.glb', targetHeight: 1.4 },
+  monstera: { file: 'assets/monstera.glb', targetHeight: 1.7 },
+  bamboo: { file: 'assets/bamboo-clump.glb', targetHeight: 3.4 },
+  grass: { file: 'assets/grass-tuft.glb', targetHeight: 0.7 },
+  rock: { file: 'assets/mossy-boulders.glb', targetHeight: 1.9 },
+  log: { file: 'assets/fallen-log.glb', targetHeight: 1.15 },
+  stump: { file: 'assets/tree-stump.glb', targetHeight: 1.4 },
+  vine: { file: 'assets/lod0.glb', targetHeight: 5.5 },
+  liana: { file: 'assets/lod0 (1).glb', targetHeight: 4.5 },
+  vineSwag: { file: 'assets/lod0 (2).glb', targetHeight: 4.5 },
+  leopard: { file: 'assets/leopard.glb', targetHeight: 1.3 }
 } as const;
 
-// Equirectangular HDR sky (Radiance .hdr). Used for image-based lighting and reflections.
 export const ENVIRONMENT_SLOT = { file: 'assets/hdr/sky.hdr' } as const;
-
 export type ModelSlotId = keyof typeof MODEL_SLOTS;
